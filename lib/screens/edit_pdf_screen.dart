@@ -13,6 +13,7 @@ import 'package:printing/printing.dart';
 import 'package:syncfusion_flutter_pdf/pdf.dart';
 import 'package:share_plus/share_plus.dart' as share_plus;
 import 'package:path/path.dart' as p;
+import '../config/premium_theme.dart';
 import 'pdf_viewer_screen.dart';
 
 enum EditorTool {
@@ -1543,25 +1544,21 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF121212) : const Color(0xFFF5F5F7),
+      backgroundColor: PremiumColors.bg(isDark),
       appBar: AppBar(
         title: Text(
-          _pdfPath != null ? p.basename(_pdfPath!) : 'Edit PDF Studio',
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          _pdfPath != null ? p.basename(_pdfPath!) : 'Edit PDF',
           overflow: TextOverflow.ellipsis,
         ),
-        elevation: 0,
-        backgroundColor: isDark ? const Color(0xFF1C1C1C) : Colors.white,
-        foregroundColor: isDark ? Colors.white : Colors.black,
         actions: [
           if (_pdfBytes != null) ...[
             IconButton(
-              icon: const Icon(Icons.undo),
+              icon: const Icon(Icons.undo_rounded, size: 20),
               tooltip: 'Undo last edit on page',
               onPressed: _undoOnCurrentPage,
             ),
             IconButton(
-              icon: const Icon(Icons.delete_sweep),
+              icon: const Icon(Icons.delete_sweep_outlined, size: 20),
               tooltip: 'Clear page edits',
               onPressed: _clearCurrentPage,
             ),
@@ -1569,12 +1566,15 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFC6302C),
+                  backgroundColor: PremiumColors.brandRed,
                   foregroundColor: Colors.white,
                   elevation: 0,
+                  minimumSize: const Size(0, 34),
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(
+                      PremiumSpacing.radiusSm,
+                    ),
                   ),
                 ),
                 onPressed: _isSaving ? null : _saveAndExportPdf,
@@ -1587,12 +1587,12 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                           color: Colors.white,
                         ),
                       )
-                    : const Icon(Icons.save, size: 16),
+                    : const Icon(Icons.save_outlined, size: 16),
                 label: const Text('Save PDF', style: TextStyle(fontSize: 13)),
               ),
             ),
           ],
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
         ],
       ),
       body: _isLoadingDoc
@@ -1600,9 +1600,9 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
-                  Text('Loading PDF Studio...'),
+                  CircularProgressIndicator(color: PremiumColors.brandRed),
+                  SizedBox(height: 14),
+                  Text('Loading PDF Editor...'),
                 ],
               ),
             )
@@ -1614,75 +1614,83 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
 
   // --- EMPTY / FILE PICKER STATE ---
   Widget _buildEmptyState(bool isDark) {
+    final dividerColor = PremiumColors.divider(isDark);
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: const Color(0xFFC6302C).withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.design_services,
-                size: 64,
-                color: Color(0xFFC6302C),
-              ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: PremiumSpacing.maxFormWidth,
+          ),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
+            decoration: BoxDecoration(
+              color: PremiumColors.surface(isDark),
+              borderRadius: BorderRadius.circular(PremiumSpacing.radiusXl),
+              border: Border.all(color: dividerColor),
+              boxShadow: PremiumShadows.subtleCard(isDark),
             ),
-            const SizedBox(height: 20),
-            const Text(
-              'PDF Studio Editor',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Annotate, draw, place signatures, add text, stamps, watermark, and redact PDFs 100% locally on Android.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14,
-                color: isDark ? Colors.grey.shade400 : Colors.grey.shade700,
-              ),
-            ),
-            const SizedBox(height: 24),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              alignment: WrapAlignment.center,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                _featureChip(Icons.edit, 'Draw & Markup', isDark),
-                _featureChip(Icons.text_fields, 'Add Text', isDark),
-                _featureChip(Icons.gesture, 'Handwritten Signature', isDark),
-                _featureChip(Icons.verified, 'Watermark & Stamps', isDark),
-                _featureChip(Icons.image, 'Insert Photos', isDark),
-                _featureChip(Icons.visibility_off, 'Redact Sensitive Info', isDark),
-                _featureChip(Icons.rotate_right, 'Rotate & Delete Pages', isDark),
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: PremiumColors.brandRed.withValues(
+                      alpha: isDark ? 0.18 : 0.10,
+                    ),
+                    borderRadius: BorderRadius.circular(
+                      PremiumSpacing.radiusMd,
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.edit_note_rounded,
+                    size: 28,
+                    color: isDark
+                        ? PremiumColors.brandRedDarkMode
+                        : PremiumColors.brandRed,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Edit PDF',
+                  style: PremiumTypography.displaySmall.copyWith(
+                    color: PremiumColors.textPrimary(isDark),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Annotate, draw, sign, add text, stamps, watermarks, and redact PDFs locally on your device.',
+                  textAlign: TextAlign.center,
+                  style: PremiumTypography.bodyMedium.copyWith(
+                    color: PremiumColors.textSecondary(isDark),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    _featureChip(Icons.edit, 'Draw & Markup', isDark),
+                    _featureChip(Icons.text_fields, 'Text', isDark),
+                    _featureChip(Icons.gesture, 'Signature', isDark),
+                    _featureChip(Icons.verified_outlined, 'Stamps', isDark),
+                    _featureChip(Icons.image_outlined, 'Images', isDark),
+                    _featureChip(Icons.visibility_off_outlined, 'Redact', isDark),
+                    _featureChip(Icons.rotate_right, 'Rotate & Delete', isDark),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                ElevatedButton.icon(
+                  onPressed: _pickPdf,
+                  icon: const Icon(Icons.folder_open_rounded, size: 18),
+                  label: const Text('Select PDF to Edit'),
+                ),
               ],
             ),
-            const SizedBox(height: 32),
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFC6302C),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 32,
-                  vertical: 16,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                elevation: 4,
-              ),
-              onPressed: _pickPdf,
-              icon: const Icon(Icons.file_open),
-              label: const Text(
-                'Select PDF to Edit',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -1690,20 +1698,24 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
 
   Widget _featureChip(IconData icon, String label, bool isDark) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF222222) : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark ? Colors.white12 : Colors.grey.shade300,
-        ),
+        color: PremiumColors.surfaceSecondary(isDark),
+        borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
+        border: Border.all(color: PremiumColors.divider(isDark)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: const Color(0xFFC6302C)),
+          Icon(icon, size: 14, color: PremiumColors.textSecondary(isDark)),
           const SizedBox(width: 6),
-          Text(label, style: const TextStyle(fontSize: 12)),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              color: PremiumColors.textPrimary(isDark),
+            ),
+          ),
         ],
       ),
     );
@@ -2251,7 +2263,12 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
   Widget _buildBottomToolDock(bool isDark) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      color: isDark ? const Color(0xFF1C1C1C) : Colors.white,
+      decoration: BoxDecoration(
+        color: PremiumColors.chrome(isDark),
+        border: Border(
+          top: BorderSide(color: PremiumColors.divider(isDark)),
+        ),
+      ),
       child: SafeArea(
         top: false,
         child: SingleChildScrollView(

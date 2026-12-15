@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:openpdf_tools/config/premium_theme.dart';
 import 'package:openpdf_tools/widgets/in_app_file_picker.dart';
 import 'package:openpdf_tools/utils/platform_file_handler.dart';
 import 'package:openpdf_tools/utils/platform_helper.dart';
@@ -381,99 +382,333 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final width = MediaQuery.of(context).size.width;
+    final isMobile = width < 600;
+    final dividerColor = PremiumColors.divider(isDark);
+
     return Scaffold(
-      backgroundColor: isDark
-          ? const Color(0xFF0F0F0F)
-          : const Color(0xFFFAFAFA),
-      appBar: AppBar(
-        title: const Text('Compress PDF'),
-        backgroundColor: isDark ? const Color(0xFF1C1C1C) : Colors.white,
-        foregroundColor: isDark ? Colors.white : Colors.black87,
+      backgroundColor: PremiumColors.bg(isDark),
+      appBar: AppBar(title: const Text('Compress PDF')),
+      bottomNavigationBar: SafeArea(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+          decoration: BoxDecoration(
+            color: PremiumColors.chrome(isDark),
+            border: Border(top: BorderSide(color: dividerColor)),
+          ),
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: PremiumSpacing.maxFormWidth,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _isProcessing ? null : pickPdf,
+                      icon: const Icon(Icons.folder_open_rounded, size: 17),
+                      label: Text(_pdfPath == null ? 'Select PDF' : 'Change'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: ElevatedButton.icon(
+                      onPressed: (_pdfPath == null || _isProcessing)
+                          ? null
+                          : compressPdf,
+                      icon: _isProcessing
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.compress_rounded, size: 17),
+                      label: Text(
+                        _isProcessing ? 'Compressing...' : 'Compress PDF',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
       body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    ElevatedButton.icon(
-                      onPressed: pickPdf,
-                      icon: const Icon(Icons.attach_file),
-                      label: const Text('Select PDF'),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.all(isMobile ? 16 : 24),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: PremiumSpacing.maxFormWidth,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Compress PDF',
+                    style: PremiumTypography.headlineLarge.copyWith(
+                      color: PremiumColors.textPrimary(isDark),
                     ),
-                    const SizedBox(height: 12),
-                    if (_pdfPath != null)
-                      Text(
-                        'Selected: ${_pdfName ?? p.basename(_pdfPath!)}${_pdfSize != null ? ' (${(_pdfSize! / 1024).toStringAsFixed(1)} KB)' : ''}',
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Reduce file size locally while choosing the output quality level.',
+                    style: PremiumTypography.bodyMedium.copyWith(
+                      color: PremiumColors.textSecondary(isDark),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: PremiumColors.surface(isDark),
+                      borderRadius: BorderRadius.circular(
+                        PremiumSpacing.radiusLg,
                       ),
-                    const SizedBox(height: 12),
-                    Row(
+                      border: Border.all(color: dividerColor),
+                      boxShadow: PremiumShadows.subtleCard(isDark),
+                    ),
+                    child: Row(
                       children: [
-                        const Text('Quality: '),
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: PremiumColors.brandRed.withValues(
+                              alpha: isDark ? 0.18 : 0.10,
+                            ),
+                            borderRadius: BorderRadius.circular(
+                              PremiumSpacing.radiusMd,
+                            ),
+                          ),
+                          child: Icon(
+                            _pdfPath == null
+                                ? Icons.upload_file_rounded
+                                : Icons.picture_as_pdf_rounded,
+                            color: isDark
+                                ? PremiumColors.brandRedDarkMode
+                                : PremiumColors.brandRed,
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(width: 14),
                         Expanded(
-                          child: Slider(
-                            value: _quality.toDouble(),
-                            min: 20,
-                            max: 90,
-                            divisions: 7,
-                            label: _getQualityLabel(_quality),
-                            onChanged: (v) =>
-                                setState(() => _quality = v.toInt()),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _pdfPath != null
+                                    ? (_pdfName ?? p.basename(_pdfPath!))
+                                    : 'No PDF selected',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: PremiumTypography.labelLarge.copyWith(
+                                  color: PremiumColors.textPrimary(isDark),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                _pdfPath != null && _pdfSize != null
+                                    ? '${(_pdfSize! / 1024).toStringAsFixed(1)} KB'
+                                    : 'Choose a PDF file to optimize',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontFeatures: PremiumTypography.tabular,
+                                  color: PremiumColors.textSecondary(isDark),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (_pdfPath != null)
+                          IconButton(
+                            onPressed: _isProcessing
+                                ? null
+                                : () => setState(() {
+                                    _pdfPath = null;
+                                    _pdfName = null;
+                                    _pdfBytes = null;
+                                    _pdfSize = null;
+                                  }),
+                            icon: const Icon(Icons.close_rounded, size: 18),
+                            tooltip: 'Clear',
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: PremiumColors.surface(isDark),
+                      borderRadius: BorderRadius.circular(
+                        PremiumSpacing.radiusLg,
+                      ),
+                      border: Border.all(color: dividerColor),
+                      boxShadow: PremiumShadows.subtleCard(isDark),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Compression Level',
+                              style: PremiumTypography.labelLarge.copyWith(
+                                color: PremiumColors.textPrimary(isDark),
+                              ),
+                            ),
+                            Text(
+                              _getQualityLabel(_quality),
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w500,
+                                fontFeatures: PremiumTypography.tabular,
+                                color: isDark
+                                    ? PremiumColors.brandRedDarkMode
+                                    : PremiumColors.brandRed,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            color: PremiumColors.surfaceSecondary(isDark),
+                            borderRadius: BorderRadius.circular(
+                              PremiumSpacing.radiusMd,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              _buildPresetOption(
+                                label: 'Screen',
+                                selected: _quality <= 40,
+                                isDark: isDark,
+                                dividerColor: dividerColor,
+                                onTap: () => setState(() => _quality = 30),
+                              ),
+                              _buildPresetOption(
+                                label: 'eBook',
+                                selected: _quality > 40 && _quality <= 65,
+                                isDark: isDark,
+                                dividerColor: dividerColor,
+                                onTap: () => setState(() => _quality = 60),
+                              ),
+                              _buildPresetOption(
+                                label: 'Print',
+                                selected: _quality > 65,
+                                isDark: isDark,
+                                dividerColor: dividerColor,
+                                onTap: () => setState(() => _quality = 85),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Slider(
+                          value: _quality.toDouble(),
+                          min: 20,
+                          max: 90,
+                          divisions: 7,
+                          activeColor: PremiumColors.brandRed,
+                          label: _getQualityLabel(_quality),
+                          onChanged: (v) =>
+                              setState(() => _quality = v.toInt()),
+                        ),
+                        Text(
+                          _getQualityDescription(_quality),
+                          style: PremiumTypography.bodySmall.copyWith(
+                            color: PremiumColors.textSecondary(isDark),
                           ),
                         ),
                       ],
                     ),
-                    Text(
-                      _getQualityDescription(_quality),
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                    if (_isProcessing) ...[
-                      const SizedBox(height: 16),
-                      const LinearProgressIndicator(),
-                      const SizedBox(height: 8),
-                      Center(
-                        child: Text(
-                          'Compressing PDF using ${PlatformHelper.isAndroid ? 'PDFBox' : 'Ghostscript'}...',
+                  ),
+                  if (_isProcessing) ...[
+                    const SizedBox(height: 16),
+                    const LinearProgressIndicator(),
+                    const SizedBox(height: 8),
+                    Center(
+                      child: Text(
+                        'Compressing PDF...',
+                        style: PremiumTypography.bodySmall.copyWith(
+                          color: PremiumColors.textSecondary(isDark),
                         ),
                       ),
-                    ],
+                    ),
                   ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPresetOption({
+    required String label,
+    required bool selected,
+    required bool isDark,
+    required Color dividerColor,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
+          child: AnimatedContainer(
+            duration: PremiumMotion.quick,
+            curve: PremiumMotion.curve,
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            decoration: BoxDecoration(
+              color: selected
+                  ? PremiumColors.surface(isDark)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
+              border: selected ? Border.all(color: dividerColor) : null,
+            ),
+            child: Center(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  color: selected
+                      ? PremiumColors.textPrimary(isDark)
+                      : PremiumColors.textSecondary(isDark),
                 ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: ElevatedButton(
-                onPressed: (_pdfPath == null || _isProcessing)
-                    ? null
-                    : compressPdf,
-                child: Text(
-                  _isProcessing ? 'Compressing...' : 'Start Compression',
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 
   String _getQualityLabel(int quality) {
-    if (quality <= 40) return 'Low (/screen)';
-    if (quality <= 60) return 'Medium (/ebook)';
-    return 'High (/printer)';
+    if (quality <= 40) return 'Screen (Low)';
+    if (quality <= 65) return 'eBook (Balanced)';
+    return 'Print (High)';
   }
 
   String _getQualityDescription(int quality) {
     if (quality <= 40) {
-      return '📱 Screen quality - Smallest file size, suitable for web';
-    } else if (quality <= 60) {
-      return '📄 eBook quality - Good balance of size and quality';
+      return 'Smallest file size, suited for fast sharing and on-screen reading.';
+    } else if (quality <= 65) {
+      return 'Balanced compression for readable text and crisp graphics.';
     }
-    return '🖨️ Print quality - Highest quality, larger file size';
+    return 'Highest visual quality with moderate file size reduction.';
   }
 }

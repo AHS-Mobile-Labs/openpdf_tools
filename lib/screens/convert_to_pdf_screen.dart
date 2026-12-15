@@ -11,7 +11,7 @@ import 'package:openpdf_tools/utils/platform_file_handler.dart';
 import 'package:openpdf_tools/utils/output_path_helper.dart';
 import 'package:openpdf_tools/utils/uri_to_file.dart';
 import 'package:openpdf_tools/utils/web_file_saver.dart';
-import 'package:openpdf_tools/config/app_config.dart';
+import 'package:openpdf_tools/config/premium_theme.dart';
 import 'package:openpdf_tools/services/format_conversion_service.dart';
 import 'pdf_viewer_screen.dart';
 
@@ -311,20 +311,6 @@ class _ConvertToPdfScreenState extends State<ConvertToPdfScreen> {
   }
 
 
-  Color _getCardColor(String format) {
-    if (format.contains('Word')) return const Color(0xFF2B7BB9);
-    if (format.contains('PowerPoint')) return const Color(0xFFD04423);
-    if (format.contains('Excel')) return const Color(0xFF1E7145);
-    if (format.contains('Image')) return const Color(0xFF9B59B6);
-    if (format.contains('SVG')) return const Color(0xFF16A085);
-    if (format.contains('TIFF')) return const Color(0xFF8E44AD);
-    if (format.contains('Text')) return const Color(0xFF7F8C8D);
-    if (format.contains('RTF')) return const Color(0xFF2980B9);
-    if (format.contains('EPUB')) return const Color(0xFFE67E22);
-    if (format.contains('OD')) return const Color(0xFF27AE60);
-    return const Color(0xFFC6302C);
-  }
-
   IconData _getIconForFormat(String format) {
     if (format.contains('Word')) return Icons.description;
     if (format.contains('PowerPoint')) return Icons.slideshow;
@@ -343,44 +329,63 @@ class _ConvertToPdfScreenState extends State<ConvertToPdfScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final width = MediaQuery.of(context).size.width;
+    final isMobile = width < 600;
+
     return Scaffold(
-      backgroundColor: isDark
-          ? const Color(0xFF0F0F0F)
-          : const Color(0xFFFAFAFA),
+      backgroundColor: PremiumColors.bg(isDark),
+      appBar: Navigator.canPop(context)
+          ? AppBar(title: const Text('Convert to PDF'))
+          : null,
       body: SafeArea(
         child: _isProcessing
-            ? const Center(
+            ? Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    CircularProgressIndicator(),
-                    SizedBox(height: 8),
-                    Text('Converting file to PDF...'),
+                    const CircularProgressIndicator(
+                      color: PremiumColors.brandRed,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Converting file to PDF...',
+                      style: PremiumTypography.bodyMedium.copyWith(
+                        color: PremiumColors.textSecondary(isDark),
+                      ),
+                    ),
                   ],
                 ),
               )
-            : Column(
-                children: [
-                  Expanded(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: 4),
-                          _buildSectionLabel('Choose a Format', isDark),
-                          const SizedBox(height: 8),
-                          _buildFormatList(isDark, width),
-                          const SizedBox(height: 12),
-                        ],
-                      ),
+            : SingleChildScrollView(
+                padding: EdgeInsets.all(isMobile ? 16 : 24),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: PremiumSpacing.maxContentWidth,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Convert to PDF',
+                          style: PremiumTypography.headlineLarge.copyWith(
+                            color: PremiumColors.textPrimary(isDark),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Choose a source format to convert locally into a PDF document.',
+                          style: PremiumTypography.bodyMedium.copyWith(
+                            color: PremiumColors.textSecondary(isDark),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        _buildFormatList(isDark, width),
+                        const SizedBox(height: 20),
+                        _buildTip(isDark),
+                      ],
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                    child: _buildTip(isDark),
-                  ),
-                ],
+                ),
               ),
       ),
     );
@@ -389,24 +394,24 @@ class _ConvertToPdfScreenState extends State<ConvertToPdfScreen> {
   Widget _buildFormatList(bool isDark, double width) {
     final supportedFormats = _getSupportedFormats();
     final entries = supportedFormats.entries.toList();
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
     final cols = width < 400
         ? 2
-        : width < 600
+        : width < 640
         ? 3
-        : width < 800
+        : width < 960
         ? 4
-        : width < 1100
-        ? 5
-        : 6;
-    final aspectRatio = width < 600 ? 0.95 : 1.1;
+        : 5;
+    final cardHeight = (128 * textScale.clamp(1.0, 1.35)).toDouble();
+
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: cols,
-        childAspectRatio: aspectRatio,
-        crossAxisSpacing: 8,
-        mainAxisSpacing: 8,
+        mainAxisExtent: cardHeight,
+        crossAxisSpacing: 10,
+        mainAxisSpacing: 10,
       ),
       itemCount: entries.length,
       itemBuilder: (_, index) =>
@@ -414,57 +419,29 @@ class _ConvertToPdfScreenState extends State<ConvertToPdfScreen> {
     );
   }
 
-  Widget _buildSectionLabel(String text, bool isDark) {
-    return Row(
-      children: [
-        Container(
-          width: 3,
-          height: 14,
-          decoration: BoxDecoration(
-            color: AppConfig.primaryColor,
-            borderRadius: BorderRadius.circular(2),
-          ),
-        ),
-        const SizedBox(width: 7),
-        Text(
-          text,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: isDark ? Colors.white : Colors.black87,
-            letterSpacing: 0.1,
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _buildTip(bool isDark) {
+    final dividerColor = PremiumColors.divider(isDark);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-        color: AppConfig.primaryColor.withValues(alpha: 0.07),
-        border: Border.all(
-          color: AppConfig.primaryColor.withValues(alpha: 0.2),
-        ),
+        borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
+        color: PremiumColors.surface(isDark),
+        border: Border.all(color: dividerColor),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.lightbulb_outline,
+          Icon(
+            Icons.lock_outline_rounded,
             size: 16,
-            color: AppConfig.primaryColor,
+            color: PremiumColors.semanticSuccess(isDark),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'All formats (Word, Excel, PowerPoint, Text, Images & eBooks) convert directly on your Android device with complete offline privacy.',
-              style: TextStyle(
-                fontSize: 12,
-                height: 1.5,
-                color: isDark ? Colors.grey.shade400 : Colors.grey.shade700,
+              'All supported formats convert locally on your device without uploading files.',
+              style: PremiumTypography.bodySmall.copyWith(
+                color: PremiumColors.textSecondary(isDark),
               ),
             ),
           ),
@@ -474,65 +451,65 @@ class _ConvertToPdfScreenState extends State<ConvertToPdfScreen> {
   }
 
   Widget _formatCard(String formatName, String extensions, bool isDark) {
-    final cardColor = _getCardColor(formatName);
+    final dividerColor = PremiumColors.divider(isDark);
     final displayExts = extensions
         .split(',')
         .take(2)
         .map((e) => e.trim().toUpperCase())
         .join(', ');
+
     return Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
       child: InkWell(
         onTap: () => pickFile(formatName),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
         child: Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
-            color: isDark ? const Color(0xFF1C1C1C) : Colors.white,
-            border: Border.all(
-              color: isDark ? const Color(0xFF2E2E2E) : Colors.grey.shade200,
-            ),
+            borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
+            color: PremiumColors.surface(isDark),
+            border: Border.all(color: dividerColor),
+            boxShadow: PremiumShadows.subtleCard(isDark),
           ),
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(12),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 38,
+                height: 38,
                 decoration: BoxDecoration(
-                  color: cardColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
+                  color: PremiumColors.surfaceSecondary(isDark),
+                  borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
                 ),
                 child: Icon(
                   _getIconForFormat(formatName),
-                  size: 22,
-                  color: cardColor,
+                  size: 19,
+                  color: PremiumColors.textPrimary(isDark),
                 ),
               ),
               const SizedBox(height: 10),
               Text(
                 formatName,
                 textAlign: TextAlign.center,
-                maxLines: 2,
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: isDark ? Colors.white : Colors.black87,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: PremiumColors.textPrimary(isDark),
                 ),
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 2),
               Text(
                 displayExts,
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 9,
-                  color: isDark ? Colors.grey.shade400 : Colors.grey.shade500,
+                  fontSize: 11,
+                  fontFeatures: PremiumTypography.tabular,
+                  color: PremiumColors.textTertiary(isDark),
                 ),
               ),
             ],

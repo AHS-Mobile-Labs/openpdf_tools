@@ -44,10 +44,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Could not open download link: $e'),
-            backgroundColor: Colors.redAccent,
-          ),
+          SnackBar(content: Text('Could not open download link: $e')),
         );
       }
     }
@@ -57,11 +54,24 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final width = MediaQuery.of(context).size.width;
-    final isCompact = width < 768;
+    final isMobile = width < 600;
 
     return Scaffold(
-      backgroundColor: isDark ? PremiumColors.darkBg : PremiumColors.lightBg,
+      backgroundColor: PremiumColors.bg(isDark),
+      appBar: Navigator.canPop(context)
+          ? AppBar(
+              title: const Text('Downloads'),
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.refresh_rounded, size: 20),
+                  tooltip: 'Refresh releases',
+                  onPressed: () => _loadReleaseData(forceRefresh: true),
+                ),
+              ],
+            )
+          : null,
       body: SafeArea(
+        bottom: false,
         child: FutureBuilder<ReleaseInfo>(
           future: _releaseFuture,
           builder: (context, snapshot) {
@@ -75,40 +85,50 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
             final release = snapshot.data;
             return SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
-              padding: EdgeInsets.symmetric(
-                horizontal: isCompact ? 16 : 32,
-                vertical: isCompact ? 16 : 24,
+              padding: EdgeInsets.fromLTRB(
+                isMobile ? 16 : 28,
+                isMobile ? 16 : 24,
+                isMobile ? 16 : 28,
+                isMobile ? 84 : 36,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildHeader(context, isDark, isCompact, release),
-                  const SizedBox(height: 24),
-                  if (release != null && release.isFallback)
-                    _buildFallbackNotice(isDark),
-                  if (release != null && release.isFallback)
-                    const SizedBox(height: 16),
-                  _buildHeroRecommendedDownload(
-                    context,
-                    isDark,
-                    isCompact,
-                    release,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: PremiumSpacing.maxContentWidth,
                   ),
-                  const SizedBox(height: 32),
-                  _buildSectionTitle(
-                    title: 'Available Platform Downloads',
-                    subtitle:
-                        'Native standalone binaries & web builds — no sign-up or tracking',
-                    isDark: isDark,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildHeader(isDark, isMobile, release),
+                      const SizedBox(height: 20),
+                      if (release != null && release.isFallback) ...[
+                        _buildFallbackNotice(isDark),
+                        const SizedBox(height: 16),
+                      ],
+                      _buildRecommendedCard(isDark, isMobile, release),
+                      const SizedBox(height: 28),
+                      Text(
+                        'All Platforms',
+                        style: PremiumTypography.headlineMedium.copyWith(
+                          color: PremiumColors.textPrimary(isDark),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Standalone native binaries and web builds with no tracking',
+                        style: PremiumTypography.bodySmall.copyWith(
+                          color: PremiumColors.textSecondary(isDark),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _buildPlatformGrid(isDark, width, release),
+                      const SizedBox(height: 28),
+                      _buildSecurityAndSigningCard(isDark),
+                      const SizedBox(height: 20),
+                      _buildGitHubReleaseFooter(isDark, release),
+                    ],
                   ),
-                  const SizedBox(height: 16),
-                  _buildPlatformGrid(context, isDark, width, release),
-                  const SizedBox(height: 32),
-                  _buildSecurityAndSigningCard(isDark),
-                  const SizedBox(height: 24),
-                  _buildGitHubReleaseFooter(isDark, release),
-                  const SizedBox(height: 40),
-                ],
+                ),
               ),
             );
           },
@@ -117,140 +137,100 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     );
   }
 
-  Widget _buildHeader(
-    BuildContext context,
-    bool isDark,
-    bool isCompact,
-    ReleaseInfo? release,
-  ) {
+  Widget _buildHeader(bool isDark, bool isMobile, ReleaseInfo? release) {
+    final dividerColor = PremiumColors.divider(isDark);
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (Navigator.canPop(context))
-          Padding(
-            padding: const EdgeInsets.only(right: 12, top: 4),
-            child: IconButton(
-              icon: const Icon(Icons.arrow_back_rounded),
-              onPressed: () => Navigator.pop(context),
-              tooltip: 'Back',
-            ),
-          ),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: PremiumColors.brandRed.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(
-                      Icons.download_rounded,
-                      color: PremiumColors.brandRed,
-                      size: 26,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Download OpenPDF Tools',
-                          style: TextStyle(
-                            fontSize: isCompact ? 20 : 26,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.5,
-                            color: isDark
-                                ? Colors.white
-                                : const Color(0xFF1E1E1E),
-                          ),
-                        ),
-                        if (release != null)
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: PremiumColors.brandRed.withValues(
-                                    alpha: 0.15,
-                                  ),
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(
-                                    color: PremiumColors.brandRed.withValues(
-                                      alpha: 0.35,
-                                    ),
-                                  ),
-                                ),
-                                child: Text(
-                                  release.versionDisplay,
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: PremiumColors.brandRed,
-                                  ),
-                                ),
-                              ),
-                              if (release.dateDisplay.isNotEmpty) ...[
-                                const SizedBox(width: 8),
-                                Text(
-                                  'Released ${release.dateDisplay}',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    color: isDark
-                                        ? Colors.grey.shade400
-                                        : Colors.grey.shade600,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    icon: Icon(
-                      Icons.refresh_rounded,
-                      color: isDark
-                          ? Colors.grey.shade400
-                          : Colors.grey.shade600,
-                    ),
-                    tooltip: 'Check for updates',
-                    onPressed: () => _loadReleaseData(forceRefresh: true),
-                  ),
-                ],
+              Text(
+                'Download OpenPDF Tools',
+                style: (isMobile
+                        ? PremiumTypography.displaySmall
+                        : PremiumTypography.displayMedium)
+                    .copyWith(color: PremiumColors.textPrimary(isDark)),
               ),
+              if (release != null) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: PremiumColors.surfaceSecondary(isDark),
+                        borderRadius: BorderRadius.circular(
+                          PremiumSpacing.radiusXs,
+                        ),
+                        border: Border.all(color: dividerColor),
+                      ),
+                      child: Text(
+                        release.versionDisplay,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          fontFeatures: PremiumTypography.tabular,
+                          color: PremiumColors.textPrimary(isDark),
+                        ),
+                      ),
+                    ),
+                    if (release.dateDisplay.isNotEmpty)
+                      Text(
+                        'Released ${release.dateDisplay}',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontFeatures: PremiumTypography.tabular,
+                          color: PremiumColors.textSecondary(isDark),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
+        if (!Navigator.canPop(context))
+          IconButton(
+            icon: Icon(
+              Icons.refresh_rounded,
+              size: 20,
+              color: PremiumColors.textSecondary(isDark),
+            ),
+            tooltip: 'Check for updates',
+            onPressed: () => _loadReleaseData(forceRefresh: true),
+          ),
       ],
     );
   }
 
   Widget _buildFallbackNotice(bool isDark) {
+    final warningColor = PremiumColors.semanticWarning(isDark);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.amber.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.amber.withValues(alpha: 0.4)),
+        color: warningColor.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(PremiumSpacing.radiusMd),
+        border: Border.all(color: warningColor.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.info_outline_rounded, color: Colors.amber, size: 20),
+          Icon(Icons.info_outline_rounded, color: warningColor, size: 18),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Showing verified release builds. Connect to internet or refresh to verify real-time GitHub release assets.',
+              'Showing cached release builds. Refresh when online to verify the latest GitHub release assets.',
               style: TextStyle(
-                fontSize: 12,
-                color: isDark ? Colors.amber.shade200 : Colors.amber.shade900,
+                fontSize: 12.5,
+                color: PremiumColors.textPrimary(isDark),
               ),
             ),
           ),
@@ -259,13 +239,11 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     );
   }
 
-  Widget _buildHeroRecommendedDownload(
-    BuildContext context,
+  Widget _buildRecommendedCard(
     bool isDark,
-    bool isCompact,
+    bool isMobile,
     ReleaseInfo? release,
   ) {
-    // Detect recommended platform based on current device / OS
     String currentPlatform = 'Web';
     if (!kIsWeb) {
       if (PlatformHelper.isAndroid) {
@@ -285,64 +263,59 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       (d) => d.platform == currentPlatform,
       orElse: () => release.downloads.first,
     );
+    final dividerColor = PremiumColors.divider(isDark);
+    final accentColor = isDark
+        ? PremiumColors.brandRedDarkMode
+        : PremiumColors.brandRed;
 
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(isCompact ? 16 : 24),
+      padding: EdgeInsets.all(isMobile ? 16 : 24),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            PremiumColors.brandRed.withValues(alpha: 0.95),
-            const Color(0xFF8B0000),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: PremiumColors.brandRed.withValues(alpha: 0.35),
-            blurRadius: 20,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        color: PremiumColors.surface(isDark),
+        borderRadius: BorderRadius.circular(PremiumSpacing.radiusXl),
+        border: Border.all(color: dividerColor),
+        boxShadow: PremiumShadows.subtleCard(isDark),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
-                padding: const EdgeInsets.all(8),
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(10),
+                  color: PremiumColors.brandRed.withValues(
+                    alpha: isDark ? 0.18 : 0.10,
+                  ),
+                  borderRadius: BorderRadius.circular(PremiumSpacing.radiusMd),
                 ),
                 child: Icon(
                   recommendedBuild?.icon ?? Icons.download_rounded,
-                  color: Colors.white,
-                  size: 24,
+                  color: accentColor,
+                  size: 22,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Recommended for your device',
+                      'Recommended for $currentPlatform',
                       style: TextStyle(
                         fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white.withValues(alpha: 0.85),
+                        fontWeight: FontWeight.w500,
+                        color: accentColor,
                       ),
                     ),
+                    const SizedBox(height: 2),
                     Text(
                       recommendedBuild?.title ?? 'OpenPDF Tools',
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
+                      style: PremiumTypography.headlineLarge.copyWith(
+                        color: PremiumColors.textPrimary(isDark),
                       ),
                     ),
                   ],
@@ -352,67 +325,53 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                   recommendedBuild!.sizeFormatted!.isNotEmpty)
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
+                    horizontal: 8,
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.25),
-                    borderRadius: BorderRadius.circular(12),
+                    color: PremiumColors.surfaceSecondary(isDark),
+                    borderRadius: BorderRadius.circular(
+                      PremiumSpacing.radiusXs,
+                    ),
                   ),
                   child: Text(
                     recommendedBuild.sizeFormatted!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      fontWeight: FontWeight.w500,
+                      fontFeatures: PremiumTypography.tabular,
+                      color: PremiumColors.textSecondary(isDark),
                     ),
                   ),
                 ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Text(
             recommendedBuild?.description ??
-                'Offline, secure PDF suite for editing, conversion, compression, and viewing.',
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.4,
-              color: Colors.white.withValues(alpha: 0.92),
+                'Offline PDF toolkit for viewing, editing, conversion, compression, and signing.',
+            style: PremiumTypography.bodyMedium.copyWith(
+              color: PremiumColors.textSecondary(isDark),
             ),
           ),
           const SizedBox(height: 18),
           Wrap(
             spacing: 12,
-            runSpacing: 8,
+            runSpacing: 10,
             children: [
               ElevatedButton.icon(
-                onPressed:
-                    recommendedBuild != null &&
+                onPressed: recommendedBuild != null &&
                         recommendedBuild.isAvailable &&
                         recommendedBuild.downloadUrl != null
                     ? () => _openDownloadUrl(recommendedBuild.downloadUrl!)
                     : null,
-                icon: const Icon(Icons.download_rounded, size: 18),
+                icon: const Icon(Icons.download_rounded, size: 17),
                 label: Text(
                   recommendedBuild != null && recommendedBuild.isAvailable
                       ? 'Download ${recommendedBuild.packageFormat}'
-                      : 'Unavailable for this release',
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: const Color(0xFF9A0000),
-                  elevation: 2,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 12,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  textStyle: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                  ),
+                      : 'Unavailable',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               OutlinedButton.icon(
@@ -420,24 +379,6 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                     _openDownloadUrl(release?.htmlUrl ?? AppConfig.githubUrl),
                 icon: const FaIcon(FontAwesomeIcons.github, size: 15),
                 label: const Text('View on GitHub'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  side: BorderSide(
-                    color: Colors.white.withValues(alpha: 0.6),
-                    width: 1.2,
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  textStyle: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
               ),
             ],
           ),
@@ -446,37 +387,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     );
   }
 
-  Widget _buildSectionTitle({
-    required String title,
-    required String subtitle,
-    required bool isDark,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.3,
-            color: isDark ? Colors.white : const Color(0xFF1E1E1E),
-          ),
-        ),
-        const SizedBox(height: 3),
-        Text(
-          subtitle,
-          style: TextStyle(
-            fontSize: 12.5,
-            color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _buildPlatformGrid(
-    BuildContext context,
     bool isDark,
     double screenWidth,
     ReleaseInfo? release,
@@ -486,9 +397,9 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            'No download assets found for this release.',
-            style: TextStyle(
-              color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+            'No download assets found for this release',
+            style: PremiumTypography.bodyMedium.copyWith(
+              color: PremiumColors.textSecondary(isDark),
             ),
           ),
         ),
@@ -496,25 +407,25 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     }
 
     int crossAxisCount = 1;
-    if (screenWidth >= 1100) {
+    if (screenWidth >= 1040) {
       crossAxisCount = 3;
-    } else if (screenWidth >= 700) {
+    } else if (screenWidth >= 640) {
       crossAxisCount = 2;
     }
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final itemWidth =
-            (constraints.maxWidth - ((crossAxisCount - 1) * 16)) /
-            crossAxisCount;
+            (constraints.maxWidth - ((crossAxisCount - 1) * 14)) /
+                crossAxisCount;
 
         return Wrap(
-          spacing: 16,
-          runSpacing: 16,
+          spacing: 14,
+          runSpacing: 14,
           children: release.downloads.map((item) {
             return SizedBox(
               width: itemWidth,
-              child: _buildPlatformCard(context, item, isDark),
+              child: _buildPlatformCard(item, isDark),
             );
           }).toList(),
         );
@@ -522,46 +433,38 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     );
   }
 
-  Widget _buildPlatformCard(
-    BuildContext context,
-    PlatformDownload item,
-    bool isDark,
-  ) {
-    final cardBg = isDark
-        ? PremiumColors.darkSurfacePrimary
-        : PremiumColors.lightSurfacePrimary;
-    final borderColor = isDark
-        ? PremiumColors.darkDivider
-        : PremiumColors.lightDivider;
+  Widget _buildPlatformCard(PlatformDownload item, bool isDark) {
+    final dividerColor = PremiumColors.divider(isDark);
+    final statusColor = item.isSigned
+        ? PremiumColors.semanticSuccess(isDark)
+        : PremiumColors.semanticWarning(isDark);
 
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: cardBg,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: borderColor),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        color: PremiumColors.surface(isDark),
+        borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
+        border: Border.all(color: dividerColor),
+        boxShadow: PremiumShadows.subtleCard(isDark),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
-                padding: const EdgeInsets.all(10),
+                width: 38,
+                height: 38,
                 decoration: BoxDecoration(
-                  color: PremiumColors.brandRed.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
+                  color: PremiumColors.surfaceSecondary(isDark),
+                  borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
                 ),
-                child: Icon(item.icon, size: 24, color: PremiumColors.brandRed),
+                child: Icon(
+                  item.icon,
+                  size: 19,
+                  color: PremiumColors.textPrimary(isDark),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -570,151 +473,96 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                   children: [
                     Text(
                       item.title,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: isDark ? Colors.white : const Color(0xFF1E1E1E),
+                      style: PremiumTypography.headlineSmall.copyWith(
+                        color: PremiumColors.textPrimary(isDark),
                       ),
                     ),
-                    const SizedBox(height: 2),
                     Text(
                       item.packageFormat,
                       style: TextStyle(
-                        fontSize: 11.5,
-                        color: isDark
-                            ? Colors.grey.shade400
-                            : Colors.grey.shade600,
-                        fontWeight: FontWeight.w500,
+                        fontSize: 12,
+                        color: PremiumColors.textSecondary(isDark),
                       ),
                     ),
                   ],
                 ),
               ),
               if (item.sizeFormatted != null && item.sizeFormatted!.isNotEmpty)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.08)
-                        : Colors.black.withValues(alpha: 0.05),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    item.sizeFormatted!,
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
-                      color: isDark
-                          ? Colors.grey.shade300
-                          : Colors.grey.shade700,
-                    ),
+                Text(
+                  item.sizeFormatted!,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    fontFeatures: PremiumTypography.tabular,
+                    color: PremiumColors.textTertiary(isDark),
                   ),
                 ),
             ],
           ),
           const SizedBox(height: 12),
-          // Description
           Text(
             item.description,
-            style: TextStyle(
-              fontSize: 12,
-              height: 1.4,
-              color: isDark ? Colors.grey.shade300 : Colors.grey.shade700,
+            style: PremiumTypography.bodySmall.copyWith(
+              color: PremiumColors.textSecondary(isDark),
             ),
           ),
           const SizedBox(height: 12),
-          // Signing badge
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: item.isSigned
-                  ? Colors.green.withValues(alpha: 0.1)
-                  : Colors.amber.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(
-                color: item.isSigned
-                    ? Colors.green.withValues(alpha: 0.3)
-                    : Colors.amber.withValues(alpha: 0.3),
+          Row(
+            children: [
+              Icon(
+                item.isSigned
+                    ? Icons.verified_user_outlined
+                    : Icons.info_outline_rounded,
+                size: 14,
+                color: statusColor,
               ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  item.isSigned
-                      ? Icons.verified_user_rounded
-                      : Icons.info_outline,
-                  size: 13,
-                  color: item.isSigned ? Colors.green : Colors.amber.shade700,
-                ),
-                const SizedBox(width: 5),
-                Flexible(
-                  child: Text(
-                    item.signingInfo,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
-                      color: item.isSigned
-                          ? (isDark
-                                ? Colors.greenAccent
-                                : Colors.green.shade800)
-                          : (isDark
-                                ? Colors.amber.shade300
-                                : Colors.amber.shade900),
-                    ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  item.signingInfo,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: statusColor,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
-          // Action button
           SizedBox(
             width: double.infinity,
             child: item.isAvailable && item.downloadUrl != null
-                ? ElevatedButton.icon(
+                ? OutlinedButton.icon(
                     onPressed: () => _openDownloadUrl(item.downloadUrl!),
                     icon: Icon(
                       item.platform == 'Web'
-                          ? Icons.launch_rounded
+                          ? Icons.open_in_new_rounded
                           : Icons.download_rounded,
                       size: 16,
                     ),
                     label: Text(
                       item.platform == 'Web'
                           ? 'Open Web App'
-                          : 'Download (${item.packageFormat})',
+                          : 'Download ${item.packageFormat}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: PremiumColors.brandRed,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      textStyle: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 40),
                     ),
                   )
                 : OutlinedButton(
                     onPressed: null,
                     style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
+                      minimumSize: const Size(0, 40),
                     ),
                     child: const Text(
-                      'Build unavailable for this release',
-                      style: TextStyle(fontSize: 11),
+                      'Unavailable',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
           ),
@@ -724,42 +572,47 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   }
 
   Widget _buildSecurityAndSigningCard(bool isDark) {
+    final dividerColor = PremiumColors.divider(isDark);
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF161616) : const Color(0xFFF8F9FA),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isDark ? PremiumColors.darkDivider : Colors.grey.shade300,
-        ),
+        color: PremiumColors.surface(isDark),
+        borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
+        border: Border.all(color: dividerColor),
+        boxShadow: PremiumShadows.subtleCard(isDark),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.shield_outlined, color: Colors.green, size: 20),
+              Icon(
+                Icons.shield_outlined,
+                color: PremiumColors.semanticSuccess(isDark),
+                size: 18,
+              ),
               const SizedBox(width: 8),
-              Text(
-                'Security, Privacy & Signing Policy',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: isDark ? Colors.white : const Color(0xFF1E1E1E),
+              Expanded(
+                child: Text(
+                  'Security & Signing Policy',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: PremiumTypography.headlineSmall.copyWith(
+                    color: PremiumColors.textPrimary(isDark),
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Text(
-            '• 100% Client-Side: All PDF parsing, compression, merging, conversion, and signing happens entirely on your local device. Files are NEVER uploaded to any remote server.\n'
-            '• Verifiable Binaries: Official release binaries are generated automatically in GitHub Actions from public source code.\n'
-            '• iOS Distribution: Unsigned IPAs require Apple Developer signing, AltStore, or TestFlight.\n'
-            '• Android Installation: The release APK is ready for direct sideloading and manual installation.',
-            style: TextStyle(
-              fontSize: 11.5,
+            '100% Client-Side: All PDF parsing, compression, merging, conversion, and signing happens locally on your device.\n'
+            'Verifiable Binaries: Official releases are built in GitHub Actions from public source code.\n'
+            'iOS Distribution: Unsigned IPAs require Apple Developer signing, AltStore, or TestFlight.\n'
+            'Android Installation: Release APKs are ready for direct installation.',
+            style: PremiumTypography.bodySmall.copyWith(
               height: 1.6,
-              color: isDark ? Colors.grey.shade400 : Colors.grey.shade700,
+              color: PremiumColors.textSecondary(isDark),
             ),
           ),
         ],
@@ -768,14 +621,17 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   }
 
   Widget _buildGitHubReleaseFooter(bool isDark, ReleaseInfo? release) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 12,
+      runSpacing: 8,
       children: [
         Text(
-          'OpenPDF Tools • Open Source PDF Suite',
+          'OpenPDF Tools  \u00b7  Open Source PDF Suite',
           style: TextStyle(
-            fontSize: 11.5,
-            color: isDark ? Colors.grey.shade500 : Colors.grey.shade600,
+            fontSize: 12,
+            color: PremiumColors.textTertiary(isDark),
           ),
         ),
         TextButton.icon(
@@ -785,13 +641,6 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
           ),
           icon: const FaIcon(FontAwesomeIcons.github, size: 14),
           label: const Text('View All Releases'),
-          style: TextButton.styleFrom(
-            foregroundColor: PremiumColors.brandRed,
-            textStyle: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
         ),
       ],
     );

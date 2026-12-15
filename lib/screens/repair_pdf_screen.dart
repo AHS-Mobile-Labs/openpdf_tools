@@ -11,7 +11,7 @@ import 'package:openpdf_tools/utils/web_file_saver.dart';
 import 'package:share_plus/share_plus.dart' show XFile;
 import 'package:share_plus/share_plus.dart' as share_plus;
 import '../services/pdf_repair_service.dart';
-import '../config/app_config.dart';
+import '../config/premium_theme.dart';
 import 'pdf_viewer_screen.dart';
 
 class RepairPdfScreen extends StatefulWidget {
@@ -457,349 +457,358 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isMobile = MediaQuery.of(context).size.width < 600;
+    final width = MediaQuery.of(context).size.width;
+    final isMobile = width < 600;
+    final dividerColor = PremiumColors.divider(isDark);
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Repair PDF'),
-        elevation: 0,
-        backgroundColor: AppConfig.primaryColor,
-      ),
-      body: _isProcessing
-          ? _buildProcessingScreen()
-          : SingleChildScrollView(
-              padding: EdgeInsets.all(isMobile ? 16.0 : 24.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      gradient: LinearGradient(
-                        colors: [
-                          AppConfig.primaryColor.withValues(alpha: 0.1),
-                          AppConfig.primaryColor.withValues(alpha: 0.05),
-                        ],
-                      ),
-                      border: Border.all(
-                        color: AppConfig.primaryColor.withValues(alpha: 0.3),
-                      ),
+      backgroundColor: PremiumColors.bg(isDark),
+      appBar: AppBar(title: const Text('Repair PDF')),
+      body: SafeArea(
+        child: _isProcessing
+            ? _buildProcessingScreen(isDark)
+            : SingleChildScrollView(
+                padding: EdgeInsets.all(isMobile ? 16 : 24),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: PremiumSpacing.maxFormWidth,
                     ),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Icon(
-                          Icons.healing,
-                          size: 48,
-                          color: AppConfig.primaryColor,
-                        ),
-                        const SizedBox(height: 12),
-                        const Text(
+                        Text(
                           'Repair Damaged PDF',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
+                          style: PremiumTypography.headlineLarge.copyWith(
+                            color: PremiumColors.textPrimary(isDark),
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          'Repair corrupted PDFs and recover lost data. Fix broken documents and restore access to your important files.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 12),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  const Text(
-                    'Step 1: Select PDF File',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 12),
-                  GestureDetector(
-                    onTap: _pickPDFFile,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 40),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: AppConfig.primaryColor.withValues(alpha: 0.5),
-                          width: 2,
-                          style: BorderStyle.solid,
-                        ),
-                        color: isDark
-                            ? Colors.grey.shade900
-                            : Colors.grey.shade50,
-                      ),
-                      child: Column(
-                        children: [
-                          Icon(
-                            Icons.cloud_upload_outlined,
-                            size: 48,
-                            color: AppConfig.primaryColor,
+                        const SizedBox(height: 4),
+                        Text(
+                          'Inspect corrupt xref tables, rebuild structure, or extract recoverable text locally.',
+                          style: PremiumTypography.bodyMedium.copyWith(
+                            color: PremiumColors.textSecondary(isDark),
                           ),
-                          const SizedBox(height: 12),
-                          Text(
-                            !_hasSelectedFile
-                                ? 'Tap to select PDF'
-                                : 'PDF Selected: $_fileName',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: !_hasSelectedFile
-                                  ? Colors.grey
-                                  : Colors.green,
+                        ),
+                        const SizedBox(height: 18),
+                        InkWell(
+                          onTap: _pickPDFFile,
+                          borderRadius: BorderRadius.circular(
+                            PremiumSpacing.radiusLg,
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 28,
                             ),
-                          ),
-                          if (_hasSelectedFile) ...[
-                            const SizedBox(height: 8),
-                            Text(
-                              'Tap to change file',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: Colors.grey.shade600,
+                            decoration: BoxDecoration(
+                              color: PremiumColors.surface(isDark),
+                              borderRadius: BorderRadius.circular(
+                                PremiumSpacing.radiusLg,
                               ),
+                              border: Border.all(
+                                color: _hasSelectedFile
+                                    ? PremiumColors.semanticSuccess(isDark)
+                                          .withValues(alpha: 0.45)
+                                    : dividerColor,
+                              ),
+                              boxShadow: PremiumShadows.subtleCard(isDark),
                             ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  if (_hasSelectedFile) ...[
-                    const Text(
-                      'Step 2: Analyze PDF',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    ElevatedButton.icon(
-                      onPressed: _isAnalyzing ? null : _analyzePDF,
-                      icon: const Icon(Icons.search),
-                      label: _isAnalyzing
-                          ? const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 12),
-                              child: Text('Analyzing...'),
-                            )
-                          : const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 12),
-                              child: Text('Analyze PDF'),
+                            child: Column(
+                              children: [
+                                Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    color: PremiumColors.brandRed.withValues(
+                                      alpha: isDark ? 0.18 : 0.10,
+                                    ),
+                                    borderRadius: BorderRadius.circular(
+                                      PremiumSpacing.radiusMd,
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    _hasSelectedFile
+                                        ? Icons.picture_as_pdf_rounded
+                                        : Icons.upload_file_rounded,
+                                    size: 22,
+                                    color: isDark
+                                        ? PremiumColors.brandRedDarkMode
+                                        : PremiumColors.brandRed,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  !_hasSelectedFile
+                                      ? 'Select a damaged PDF'
+                                      : (_fileName ?? 'Selected PDF'),
+                                  textAlign: TextAlign.center,
+                                  style: PremiumTypography.labelLarge.copyWith(
+                                    color: PremiumColors.textPrimary(isDark),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  !_hasSelectedFile
+                                      ? 'Choose a file to inspect and repair'
+                                      : 'Tap to choose a different file',
+                                  style: PremiumTypography.bodySmall.copyWith(
+                                    color: PremiumColors.textSecondary(isDark),
+                                  ),
+                                ),
+                              ],
                             ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.blue,
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                  ],
-                  if (_analysisResult != null) ...[
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
-                        color: _analysisResult!['isCorrupted']
-                            ? Colors.red.shade50
-                            : Colors.green.shade50,
-                        border: Border.all(
-                          color: _analysisResult!['isCorrupted']
-                              ? Colors.red.shade300
-                              : Colors.green.shade300,
+                          ),
                         ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
+                        if (_hasSelectedFile) ...[
+                          const SizedBox(height: 16),
+                          ElevatedButton.icon(
+                            onPressed: _isAnalyzing ? null : _analyzePDF,
+                            icon: _isAnalyzing
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : const Icon(Icons.search_rounded, size: 17),
+                            label: Text(
+                              _isAnalyzing ? 'Analyzing...' : 'Analyze PDF',
+                            ),
+                          ),
+                        ],
+                        if (_analysisResult != null) ...[
+                          const SizedBox(height: 16),
+                          _buildAnalysisCard(isDark, dividerColor),
+                        ],
+                        if (_hasSelectedFile && _analysisResult != null) ...[
+                          const SizedBox(height: 16),
                           Row(
                             children: [
-                              Icon(
-                                _analysisResult!['isCorrupted']
-                                    ? Icons.warning
-                                    : Icons.check_circle,
-                                color: _analysisResult!['isCorrupted']
-                                    ? Colors.red
-                                    : Colors.green,
-                              ),
-                              const SizedBox(width: 12),
                               Expanded(
-                                child: Text(
-                                  _analysisResult!['message'] ?? '',
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
+                                flex: 2,
+                                child: ElevatedButton.icon(
+                                  onPressed: _repairPDF,
+                                  icon: const Icon(
+                                    Icons.healing_rounded,
+                                    size: 17,
                                   ),
+                                  label: const Text('Repair PDF'),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: OutlinedButton(
+                                  onPressed: _recoverText,
+                                  child: const Text('Recover Text'),
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 12),
-                          if (_integrityReport != null) ...[
-                            _buildDetailRow(
-                              'File Size',
-                              '${(_integrityReport!.fileSize / 1024).toStringAsFixed(2)} KB',
-                            ),
-                            _buildDetailRow(
-                              'Issues Found',
-                              _integrityReport!.detectedProblems.toString(),
-                            ),
-                            _buildDetailRow(
-                              'Severity',
-                              _integrityReport!.severity.toUpperCase(),
-                            ),
-                          ],
-                          if (_analysisResult!['issues']?.isNotEmpty ??
-                              false) ...[
-                            const SizedBox(height: 12),
-                            const Text(
-                              'Issues Detected:',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            ...((_analysisResult!['issues'] as List<String>?)
-                                    ?.map(
-                                      (issue) => Padding(
-                                        padding: const EdgeInsets.only(
-                                          bottom: 6,
-                                        ),
-                                        child: Row(
-                                          children: [
-                                            const Icon(
-                                              Icons.circle,
-                                              size: 6,
-                                              color: Colors.grey,
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Expanded(
-                                              child: Text(
-                                                issue,
-                                                style: const TextStyle(
-                                                  fontSize: 12,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ) ??
-                                []),
-                          ],
+                          const SizedBox(height: 10),
+                          OutlinedButton.icon(
+                            onPressed: () {
+                              setState(() {
+                                _selectedFilePath = null;
+                                _fileName = null;
+                                _analysisResult = null;
+                                _integrityReport = null;
+                              });
+                            },
+                            icon: const Icon(Icons.refresh_rounded, size: 17),
+                            label: const Text('Reset'),
+                          ),
                         ],
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                  ],
-                  if (_hasSelectedFile && _analysisResult != null) ...[
-                    const Text(
-                      'Step 3: Repair PDF',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    ElevatedButton.icon(
-                      onPressed: _repairPDF,
-                      icon: const Icon(Icons.healing),
-                      label: const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 12),
-                        child: Text('Repair PDF'),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppConfig.primaryColor,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      onPressed: _recoverText,
-                      icon: const Icon(Icons.description),
-                      label: const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 12),
-                        child: Text('Recover Text'),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      onPressed: () {
-                        setState(() {
-                          _selectedFilePath = null;
-                          _fileName = null;
-                          _analysisResult = null;
-                          _integrityReport = null;
-                        });
-                      },
-                      icon: const Icon(Icons.refresh),
-                      label: const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 12),
-                        child: Text('Reset'),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 24),
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      color: isDark
-                          ? Colors.blue.shade900.withValues(alpha: 0.3)
-                          : Colors.blue.shade50,
-                      border: Border.all(
-                        color: Colors.blue.withValues(alpha: 0.3),
-                      ),
-                    ),
-                    child: const Text(
-                      '📌 How it works:\n'
-                      '1. Select a damaged or corrupted PDF\n'
-                      '2. Analyze the file to detect issues\n'
-                      '3. Repair the PDF or recover text\n'
-                      '4. Download the repaired document',
-                      style: TextStyle(fontSize: 11, height: 1.6),
+                        const SizedBox(height: 20),
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: PremiumColors.surface(isDark),
+                            borderRadius: BorderRadius.circular(
+                              PremiumSpacing.radiusLg,
+                            ),
+                            border: Border.all(color: dividerColor),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Repair Steps',
+                                style: PremiumTypography.labelLarge.copyWith(
+                                  color: PremiumColors.textPrimary(isDark),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                '1. Select a damaged or unreadable PDF.\n'
+                                '2. Run analysis to inspect xref tables and structure.\n'
+                                '3. Repair the PDF or extract recoverable text.',
+                                style: PremiumTypography.bodySmall.copyWith(
+                                  height: 1.55,
+                                  color: PremiumColors.textSecondary(isDark),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
+                ),
               ),
-            ),
+      ),
     );
   }
 
-  Widget _buildDetailRow(String label, String value) {
+  Widget _buildAnalysisCard(bool isDark, Color dividerColor) {
+    final isCorrupted = _analysisResult!['isCorrupted'] == true;
+    final statusColor = isCorrupted
+        ? PremiumColors.semanticError(isDark)
+        : PremiumColors.semanticSuccess(isDark);
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: PremiumColors.surface(isDark),
+        borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
+        border: Border.all(color: statusColor.withValues(alpha: 0.4)),
+        boxShadow: PremiumShadows.subtleCard(isDark),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                isCorrupted
+                    ? Icons.warning_amber_rounded
+                    : Icons.check_circle_rounded,
+                color: statusColor,
+                size: 20,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  _analysisResult!['message'] ?? '',
+                  style: PremiumTypography.labelLarge.copyWith(
+                    color: PremiumColors.textPrimary(isDark),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (_integrityReport != null) ...[
+            const SizedBox(height: 12),
+            Divider(height: 1, color: dividerColor),
+            const SizedBox(height: 12),
+            _buildDetailRow(
+              'File Size',
+              '${(_integrityReport!.fileSize / 1024).toStringAsFixed(2)} KB',
+              isDark,
+            ),
+            _buildDetailRow(
+              'Issues Found',
+              _integrityReport!.detectedProblems.toString(),
+              isDark,
+            ),
+            _buildDetailRow(
+              'Severity',
+              _integrityReport!.severity,
+              isDark,
+            ),
+          ],
+          if (_analysisResult!['issues']?.isNotEmpty ?? false) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Detected Issues',
+              style: PremiumTypography.labelMedium.copyWith(
+                color: PremiumColors.textPrimary(isDark),
+              ),
+            ),
+            const SizedBox(height: 6),
+            ...((_analysisResult!['issues'] as List<String>?)?.map(
+                  (issue) => Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '\u2022 ',
+                          style: TextStyle(
+                            color: PremiumColors.textSecondary(isDark),
+                          ),
+                        ),
+                        Expanded(
+                          child: Text(
+                            issue,
+                            style: PremiumTypography.bodySmall.copyWith(
+                              color: PremiumColors.textSecondary(isDark),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ) ??
+                []),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDetailRow(String label, String value, bool isDark) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 6),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+          Text(
+            label,
+            style: PremiumTypography.bodySmall.copyWith(
+              color: PremiumColors.textSecondary(isDark),
+            ),
+          ),
           Text(
             value,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w500,
+              fontFeatures: PremiumTypography.tabular,
+              color: PremiumColors.textPrimary(isDark),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildProcessingScreen() {
+  Widget _buildProcessingScreen(bool isDark) {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          CircularProgressIndicator(
-            strokeWidth: 4,
-            color: AppConfig.primaryColor,
+          const CircularProgressIndicator(
+            strokeWidth: 3,
+            color: PremiumColors.brandRed,
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
           Text(
             _processingStatus.isNotEmpty
                 ? _processingStatus
-                : 'Processing your PDF...',
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+                : 'Processing PDF...',
+            style: PremiumTypography.headlineSmall.copyWith(
+              color: PremiumColors.textPrimary(isDark),
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           Text(
             'This may take a moment',
-            style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
+            style: PremiumTypography.bodySmall.copyWith(
+              color: PremiumColors.textSecondary(isDark),
+            ),
           ),
         ],
       ),

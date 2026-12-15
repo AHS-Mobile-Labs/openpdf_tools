@@ -2486,37 +2486,33 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
             child: Container(
               padding: EdgeInsets.all(isMobile ? 18 : 22),
               decoration: BoxDecoration(
-                color: isDark
-                    ? PremiumColors.darkSurfaceSecondary
-                    : PremiumColors.lightSurfacePrimary,
-                borderRadius: BorderRadius.circular(18),
+                color: PremiumColors.surface(isDark),
+                borderRadius: BorderRadius.circular(PremiumSpacing.radiusXl),
                 border: Border.all(
-                  color: isDark
-                      ? PremiumColors.darkDivider
-                      : PremiumColors.lightDivider,
+                  color: PremiumColors.divider(isDark),
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.07),
-                    blurRadius: 22,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
+                boxShadow: PremiumShadows.subtleCard(isDark),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    width: 82,
-                    height: 82,
+                    width: 64,
+                    height: 64,
                     decoration: BoxDecoration(
-                      color: PremiumColors.luxuryRed.withValues(alpha: 0.10),
-                      borderRadius: BorderRadius.circular(24),
+                      color: PremiumColors.brandRed.withValues(
+                        alpha: isDark ? 0.16 : 0.10,
+                      ),
+                      borderRadius: BorderRadius.circular(
+                        PremiumSpacing.radiusXl,
+                      ),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.picture_as_pdf_outlined,
-                      size: 42,
-                      color: PremiumColors.luxuryRed,
+                      size: 32,
+                      color: isDark
+                          ? PremiumColors.brandRedDarkMode
+                          : PremiumColors.brandRed,
                     ),
                   ),
                   const SizedBox(height: 20),

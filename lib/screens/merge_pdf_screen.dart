@@ -724,51 +724,53 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
         decoration: BoxDecoration(
-          color: isDark
-              ? PremiumColors.darkSurfacePrimary
-              : PremiumColors.lightSurfacePrimary,
+          color: PremiumColors.chrome(isDark),
           border: Border(
-            top: BorderSide(
-              color: isDark
-                  ? PremiumColors.darkDivider
-                  : PremiumColors.lightDivider,
-            ),
+            top: BorderSide(color: PremiumColors.divider(isDark)),
           ),
         ),
-        child: Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: _isProcessing ? null : _pickMultiplePdfs,
-                icon: const Icon(Icons.add),
-                label: const Text('Add PDFs'),
-              ),
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: PremiumSpacing.maxFormWidth,
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              flex: 2,
-              child: ElevatedButton.icon(
-                onPressed: canMerge ? _mergePdfs : null,
-                icon: _isProcessing
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation(Colors.white),
-                        ),
-                      )
-                    : const Icon(Icons.merge_type),
-                label: Text(
-                  _isProcessing
-                      ? 'Merging...'
-                      : _selectedPdfs.length < 2
-                      ? 'Select 2 PDFs'
-                      : 'Merge ${_selectedPdfs.length} PDFs',
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _isProcessing ? null : _pickMultiplePdfs,
+                    icon: const Icon(Icons.add, size: 17),
+                    label: const Text('Add PDFs'),
+                  ),
                 ),
-              ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 2,
+                  child: ElevatedButton.icon(
+                    onPressed: canMerge ? _mergePdfs : null,
+                    icon: _isProcessing
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation(Colors.white),
+                            ),
+                          )
+                        : const Icon(Icons.merge_type, size: 17),
+                    label: Text(
+                      _isProcessing
+                          ? 'Merging...'
+                          : _selectedPdfs.length < 2
+                          ? 'Select 2 PDFs'
+                          : 'Merge ${_selectedPdfs.length} PDFs',
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

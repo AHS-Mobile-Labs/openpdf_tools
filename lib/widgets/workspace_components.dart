@@ -18,11 +18,11 @@ import '../screens/history_screen.dart';
 import '../screens/downloads_screen.dart';
 
 enum ToolCategory {
-  all('All Tools', Icons.grid_view_rounded, Color(0xFFE1251B)),
-  viewAnnotate('View & Annotate', Icons.menu_book_rounded, Color(0xFFE1251B)),
-  combineOrganize('Combine & Organize', Icons.layers_rounded, Color(0xFF1473E6)),
-  convertExport('Convert & Export', Icons.swap_horiz_rounded, Color(0xFF00796B)),
-  optimizeFix('Optimize & Protect', Icons.tune_rounded, Color(0xFFE58300));
+  all('All Tools', Icons.grid_view_rounded, PremiumColors.brandRed),
+  viewAnnotate('View & Annotate', Icons.menu_book_rounded, PremiumColors.brandRed),
+  combineOrganize('Combine & Organize', Icons.layers_rounded, PremiumColors.brandRed),
+  convertExport('Convert & Export', Icons.swap_horiz_rounded, PremiumColors.brandRed),
+  optimizeFix('Optimize & Protect', Icons.tune_rounded, PremiumColors.brandRed);
 
   final String label;
   final IconData icon;
@@ -59,10 +59,9 @@ class ToolItem {
       title: 'View PDF',
       shortTitle: 'View',
       category: ToolCategory.viewAnnotate,
-      description: 'High-performance offline reader with search, zoom & bookmarks',
+      description: 'Offline reader with search, zoom, bookmarks, and night mode',
       icon: Icons.picture_as_pdf_rounded,
-      accentColor: const Color(0xFFE1251B),
-      badge: 'Core',
+      accentColor: PremiumColors.brandRed,
       screenBuilder: () => const PdfViewerScreen(),
     ),
     ToolItem(
@@ -70,10 +69,9 @@ class ToolItem {
       title: 'Edit PDF',
       shortTitle: 'Edit',
       category: ToolCategory.viewAnnotate,
-      description: 'Add text annotations, watermarks, stamps & rotate pages',
+      description: 'Add text annotations, watermarks, stamps, and rotate pages',
       icon: Icons.edit_note_rounded,
-      accentColor: const Color(0xFFE1251B),
-      badge: 'Popular',
+      accentColor: PremiumColors.brandRed,
       screenBuilder: () => const EditPdfScreen(),
     ),
     ToolItem(
@@ -81,9 +79,9 @@ class ToolItem {
       title: 'Fill & Sign',
       shortTitle: 'Sign',
       category: ToolCategory.viewAnnotate,
-      description: 'Add visual signatures and cryptographic PKCS#7 digital certificates',
+      description: 'Visual signatures and cryptographic PKCS#7 certificates',
       icon: Icons.draw_rounded,
-      accentColor: const Color(0xFF7E57C2),
+      accentColor: PremiumColors.brandRed,
       badge: 'PKCS#7',
       screenBuilder: () => const SignPdfScreenRefactored(),
     ),
@@ -92,10 +90,9 @@ class ToolItem {
       title: 'Merge PDFs',
       shortTitle: 'Merge',
       category: ToolCategory.combineOrganize,
-      description: 'Combine multiple PDF documents in any custom sequence',
+      description: 'Combine multiple PDF documents in custom order',
       icon: Icons.call_merge_rounded,
-      accentColor: const Color(0xFF1473E6),
-      badge: 'Popular',
+      accentColor: PremiumColors.brandRed,
       screenBuilder: () => const MergePdfScreen(),
     ),
     ToolItem(
@@ -105,7 +102,7 @@ class ToolItem {
       category: ToolCategory.combineOrganize,
       description: 'Extract individual pages or split into custom page ranges',
       icon: Icons.content_cut_rounded,
-      accentColor: const Color(0xFF028575),
+      accentColor: PremiumColors.brandRed,
       screenBuilder: () => const SplitPdfScreen(),
     ),
     ToolItem(
@@ -113,10 +110,9 @@ class ToolItem {
       title: 'Compress PDF',
       shortTitle: 'Compress',
       category: ToolCategory.optimizeFix,
-      description: 'Shrink PDF file size with customizable quality levels',
+      description: 'Reduce PDF file size with Screen, eBook, or Print presets',
       icon: Icons.compress_rounded,
-      accentColor: const Color(0xFFE58300),
-      badge: 'Fast',
+      accentColor: PremiumColors.brandRed,
       screenBuilder: () => const CompressPdfScreen(),
     ),
     ToolItem(
@@ -124,9 +120,9 @@ class ToolItem {
       title: 'Repair PDF',
       shortTitle: 'Repair',
       category: ToolCategory.optimizeFix,
-      description: 'Fix corrupt xref tables and salvage unreadable PDF files',
+      description: 'Fix damaged xref tables and recover unreadable PDF files',
       icon: Icons.healing_rounded,
-      accentColor: const Color(0xFFD32F2F),
+      accentColor: PremiumColors.brandRed,
       screenBuilder: () => const RepairPdfScreen(),
     ),
     ToolItem(
@@ -134,9 +130,9 @@ class ToolItem {
       title: 'Convert to PDF',
       shortTitle: 'To PDF',
       category: ToolCategory.convertExport,
-      description: 'Convert DOCX, images, text, and html documents to PDF',
+      description: 'Convert DOCX, images, text, and HTML documents into PDF',
       icon: Icons.file_upload_outlined,
-      accentColor: const Color(0xFF00796B),
+      accentColor: PremiumColors.brandRed,
       screenBuilder: () => const ConvertToPdfScreen(),
     ),
     ToolItem(
@@ -144,9 +140,9 @@ class ToolItem {
       title: 'Export from PDF',
       shortTitle: 'Export',
       category: ToolCategory.convertExport,
-      description: 'Extract pages to PNG, JPEG, SVG, TXT and other formats',
+      description: 'Export pages to PNG, JPEG, SVG, TXT, and other formats',
       icon: Icons.transform_rounded,
-      accentColor: const Color(0xFF1473E6),
+      accentColor: PremiumColors.brandRed,
       screenBuilder: () => const ConvertFromPdfScreen(),
     ),
     ToolItem(
@@ -154,9 +150,9 @@ class ToolItem {
       title: 'PDF from Images',
       shortTitle: 'From Images',
       category: ToolCategory.convertExport,
-      description: 'Assemble photo galleries and scans into multi-page PDFs',
+      description: 'Assemble photos and scans into multi-page PDF documents',
       icon: Icons.photo_library_rounded,
-      accentColor: const Color(0xFFE65100),
+      accentColor: PremiumColors.brandRed,
       screenBuilder: () => const PdfFromImagesScreen(),
     ),
     ToolItem(
@@ -164,10 +160,9 @@ class ToolItem {
       title: 'Download OpenPDF Tools',
       shortTitle: 'Downloads',
       category: ToolCategory.viewAnnotate,
-      description: 'Get native builds for Android, Windows, Linux, macOS, iOS & Web',
+      description: 'Native builds for Android, Windows, Linux, macOS, iOS, and Web',
       icon: Icons.download_rounded,
-      accentColor: const Color(0xFFC6302C),
-      badge: 'Builds',
+      accentColor: PremiumColors.brandRed,
       screenBuilder: () => const DownloadsScreen(),
     ),
     if (!kIsWeb)
@@ -176,9 +171,9 @@ class ToolItem {
         title: 'History & Favorites',
         shortTitle: 'Recent',
         category: ToolCategory.all,
-        description: 'Quickly access recent documents, bookmarks, and favorite files',
+        description: 'Quickly access recent documents and starred files',
         icon: Icons.history_rounded,
-        accentColor: const Color(0xFF6B5B95),
+        accentColor: PremiumColors.brandRed,
         screenBuilder: () => const HistoryScreen(),
       ),
   ];
@@ -207,7 +202,10 @@ class AppBrandLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveDark = isDark ?? Theme.of(context).brightness == Brightness.dark;
+    final effectiveDark =
+        isDark ?? Theme.of(context).brightness == Brightness.dark;
+    final dividerColor = PremiumColors.divider(effectiveDark);
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -216,24 +214,18 @@ class AppBrandLogo extends StatelessWidget {
           width: size,
           height: size,
           decoration: BoxDecoration(
-            color: PremiumColors.brandRed,
+            color: PremiumColors.surface(effectiveDark),
             borderRadius: BorderRadius.circular(size * 0.25),
-            boxShadow: [
-              BoxShadow(
-                color: PremiumColors.brandRed.withValues(alpha: 0.35),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
+            border: Border.all(color: dividerColor, width: 1),
           ),
-          padding: EdgeInsets.all(size * 0.15),
+          padding: EdgeInsets.all(size * 0.14),
           child: Image.asset(
             'asset/app_img/OpenPDF Tools.png',
             fit: BoxFit.contain,
-            errorBuilder: (context, error, stackTrace) => const Icon(
+            errorBuilder: (context, error, stackTrace) => Icon(
               Icons.picture_as_pdf_rounded,
-              color: Colors.white,
-              size: 18,
+              color: PremiumColors.brandRed,
+              size: size * 0.56,
             ),
           ),
         ),
@@ -246,9 +238,9 @@ class AppBrandLogo extends StatelessWidget {
                 'OpenPDF',
                 style: TextStyle(
                   fontSize: 16,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: -0.3,
-                  color: effectiveDark ? Colors.white : const Color(0xFF1E1E1E),
+                  color: PremiumColors.textPrimary(effectiveDark),
                 ),
               ),
               Text(
@@ -257,7 +249,9 @@ class AppBrandLogo extends StatelessWidget {
                   fontSize: 16,
                   fontWeight: FontWeight.w400,
                   letterSpacing: -0.2,
-                  color: PremiumColors.brandRed,
+                  color: effectiveDark
+                      ? PremiumColors.brandRedDarkMode
+                      : PremiumColors.brandRed,
                 ),
               ),
             ],
@@ -288,180 +282,172 @@ class _HeroDropZoneState extends State<HeroDropZone> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final dividerColor = PremiumColors.divider(isDark);
 
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
       onExit: (_) => setState(() => _isHovered = false),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+        duration: PremiumMotion.quick,
+        curve: PremiumMotion.curve,
         width: double.infinity,
-        padding: EdgeInsets.symmetric(
-          horizontal: widget.isCompact ? 16 : 28,
-          vertical: widget.isCompact ? 18 : 26,
-        ),
+        padding: EdgeInsets.all(widget.isCompact ? 16 : 24),
         decoration: BoxDecoration(
-          color: isDark
-              ? (_isHovered
-                  ? const Color(0xFF24272D)
-                  : PremiumColors.darkSurfacePrimary)
-              : (_isHovered
-                  ? const Color(0xFFF0F3F7)
-                  : PremiumColors.lightSurfacePrimary),
-          borderRadius: BorderRadius.circular(12),
+          color: _isHovered
+              ? (isDark
+                  ? const Color(0xFF222225)
+                  : const Color(0xFFFCFCFD))
+              : PremiumColors.surface(isDark),
+          borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
           border: Border.all(
             color: _isHovered
-                ? PremiumColors.brandRed
-                : (isDark
-                    ? PremiumColors.darkDivider
-                    : PremiumColors.lightDivider),
-            width: _isHovered ? 1.5 : 1.0,
+                ? PremiumColors.brandRed.withValues(alpha: 0.55)
+                : dividerColor,
+            width: 1,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(
-                alpha: isDark
-                    ? (_isHovered ? 0.35 : 0.20)
-                    : (_isHovered ? 0.08 : 0.03),
-              ),
-              blurRadius: _isHovered ? 14 : 6,
-              offset: const Offset(0, 3),
-            ),
-          ],
+          boxShadow: PremiumShadows.subtleCard(isDark),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final stackAction = constraints.maxWidth < 480;
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: widget.isCompact ? 44 : 52,
-                  height: widget.isCompact ? 44 : 52,
-                  decoration: BoxDecoration(
-                    color: PremiumColors.brandRed.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.upload_file_rounded,
-                      size: 28,
-                      color: PremiumColors.brandRed,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Open a PDF Document',
-                        style: TextStyle(
-                          fontSize: widget.isCompact ? 15 : 17,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.2,
-                          color: isDark ? Colors.white : const Color(0xFF1E1E1E),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: PremiumColors.brandRed.withValues(
+                          alpha: isDark ? 0.16 : 0.08,
+                        ),
+                        borderRadius: BorderRadius.circular(
+                          PremiumSpacing.radiusMd,
                         ),
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        'Select a PDF to view, edit, sign, or compress immediately',
-                        style: TextStyle(
-                          fontSize: 12.5,
+                      child: Center(
+                        child: Icon(
+                          Icons.description_outlined,
+                          size: 22,
                           color: isDark
-                              ? Colors.grey.shade400
-                              : Colors.grey.shade600,
+                              ? PremiumColors.brandRedDarkMode
+                              : PremiumColors.brandRed,
                         ),
                       ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Open a PDF Document',
+                            style: PremiumTypography.headlineMedium.copyWith(
+                              color: PremiumColors.textPrimary(isDark),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Select a local PDF to view, edit, sign, or compress',
+                            style: PremiumTypography.bodySmall.copyWith(
+                              color: PremiumColors.textSecondary(isDark),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (!stackAction) ...[
+                      const SizedBox(width: 16),
+                      _buildSelectButton(),
                     ],
-                  ),
+                  ],
                 ),
-                const SizedBox(width: 12),
-                ElevatedButton.icon(
-                  onPressed: widget.onFileSelected,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: PremiumColors.brandRed,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: widget.isCompact ? 14 : 20,
-                      vertical: widget.isCompact ? 10 : 14,
+                if (stackAction) ...[
+                  const SizedBox(height: 16),
+                  SizedBox(width: double.infinity, child: _buildSelectButton()),
+                ],
+                const SizedBox(height: 16),
+                Divider(height: 1, color: dividerColor),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 16,
+                  runSpacing: 8,
+                  children: [
+                    _buildMetaItem(
+                      icon: Icons.lock_outline_rounded,
+                      label: '100% Offline & Private',
+                      isDark: isDark,
                     ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                    _buildMetaItem(
+                      icon: Icons.cloud_off_rounded,
+                      label: 'Zero Cloud Upload',
+                      isDark: isDark,
                     ),
-                  ),
-                  icon: const Icon(Icons.folder_open_rounded, size: 18),
-                  label: const Text(
-                    'Select PDF',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                    if (!widget.isCompact)
+                      _buildMetaItem(
+                        icon: Icons.verified_user_outlined,
+                        label: 'Local Processing',
+                        isDark: isDark,
+                      ),
+                  ],
                 ),
               ],
-            ),
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                _buildBadge(
-                  icon: Icons.lock_outline_rounded,
-                  label: '100% Offline & Private',
-                  isDark: isDark,
-                ),
-                _buildBadge(
-                  icon: Icons.bolt_rounded,
-                  label: 'Zero Cloud Upload',
-                  isDark: isDark,
-                ),
-                if (!widget.isCompact)
-                  _buildBadge(
-                    icon: Icons.shield_outlined,
-                    label: 'Client-Side Security',
-                    isDark: isDark,
-                  ),
-              ],
-            ),
-          ],
+            );
+          },
         ),
       ),
     );
   }
 
-  Widget _buildBadge({
+  Widget _buildSelectButton() {
+    return ElevatedButton.icon(
+      onPressed: widget.onFileSelected,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: PremiumColors.brandRed,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        minimumSize: const Size(0, 40),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(PremiumSpacing.radiusMd),
+        ),
+      ),
+      icon: const Icon(Icons.folder_open_rounded, size: 17),
+      label: const Text(
+        'Select PDF',
+        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500),
+      ),
+    );
+  }
+
+  Widget _buildMetaItem({
     required IconData icon,
     required String label,
     required bool isDark,
   }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: isDark
-            ? Colors.white.withValues(alpha: 0.06)
-            : Colors.black.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            icon,
-            size: 13,
-            color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-          ),
-          const SizedBox(width: 5),
-          Text(
+    final mutedColor = PremiumColors.textTertiary(isDark);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: mutedColor),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
-              color: isDark ? Colors.grey.shade400 : Colors.grey.shade700,
+              fontSize: 12,
+              fontWeight: FontWeight.w400,
+              color: mutedColor,
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -488,6 +474,10 @@ class _ToolCardState extends State<ToolCard> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final dividerColor = PremiumColors.divider(isDark);
+    final accentColor = isDark
+        ? PremiumColors.brandRedDarkMode
+        : PremiumColors.brandRed;
 
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
@@ -496,142 +486,131 @@ class _ToolCardState extends State<ToolCard> {
         color: Colors.transparent,
         child: InkWell(
           onTap: widget.onTap,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 140),
-            padding: const EdgeInsets.all(11),
+            duration: PremiumMotion.quick,
+            curve: PremiumMotion.curve,
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: isDark
-                  ? (_isHovered
-                      ? const Color(0xFF26282E)
-                      : PremiumColors.darkSurfacePrimary)
-                  : (_isHovered
-                      ? const Color(0xFFF1F3F6)
-                      : PremiumColors.lightSurfacePrimary),
-              borderRadius: BorderRadius.circular(10),
+              color: _isHovered
+                  ? (isDark
+                      ? const Color(0xFF232326)
+                      : const Color(0xFFFAFAFC))
+                  : PremiumColors.surface(isDark),
+              borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
               border: Border.all(
                 color: _isHovered
-                    ? widget.tool.accentColor.withValues(alpha: 0.7)
-                    : (isDark
-                        ? PremiumColors.darkDivider
-                        : PremiumColors.lightDivider),
-                width: _isHovered ? 1.4 : 1.0,
+                    ? accentColor.withValues(alpha: 0.45)
+                    : dividerColor,
+                width: 1,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(
-                    alpha: isDark
-                        ? (_isHovered ? 0.30 : 0.12)
-                        : (_isHovered ? 0.08 : 0.03),
-                  ),
-                  blurRadius: _isHovered ? 10 : 4,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+              boxShadow: PremiumShadows.subtleCard(isDark),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Container(
                       width: 34,
                       height: 34,
                       decoration: BoxDecoration(
-                        color: widget.tool.accentColor.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(7),
+                        color: _isHovered
+                            ? PremiumColors.brandRed.withValues(
+                                alpha: isDark ? 0.18 : 0.10,
+                              )
+                            : PremiumColors.surfaceSecondary(isDark),
+                        borderRadius: BorderRadius.circular(
+                          PremiumSpacing.radiusSm,
+                        ),
                       ),
                       child: Icon(
                         widget.tool.icon,
-                        size: 19,
-                        color: widget.tool.accentColor,
+                        size: 18,
+                        color: _isHovered
+                            ? accentColor
+                            : PremiumColors.textSecondary(isDark),
                       ),
                     ),
-                    const Spacer(),
-                    if (widget.tool.badge != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: widget.tool.accentColor.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          widget.tool.badge!,
-                          style: TextStyle(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w700,
-                            color: widget.tool.accentColor,
-                            letterSpacing: 0.2,
+                    if (widget.tool.badge != null) ...[
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: PremiumColors.surfaceSecondary(isDark),
+                              borderRadius: BorderRadius.circular(
+                                PremiumSpacing.radiusXs,
+                              ),
+                            ),
+                            child: Text(
+                              widget.tool.badge!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w500,
+                                fontFeatures: PremiumTypography.tabular,
+                                color: PremiumColors.textTertiary(isDark),
+                              ),
+                            ),
                           ),
                         ),
                       ),
+                    ],
                   ],
                 ),
+                const SizedBox(height: 12),
+                Text(
+                  widget.tool.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.1,
+                    color: PremiumColors.textPrimary(isDark),
+                  ),
+                ),
+                const SizedBox(height: 4),
                 Expanded(
-                  child: ClipRect(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            widget.tool.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.1,
-                              color: isDark ? Colors.white : const Color(0xFF1E1E1E),
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            widget.tool.description,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              height: 1.25,
-                              color: isDark
-                                  ? Colors.grey.shade400
-                                  : Colors.grey.shade600,
-                            ),
-                          ),
-                        ],
-                      ),
+                  child: Text(
+                    widget.tool.description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.35,
+                      color: PremiumColors.textSecondary(isDark),
                     ),
                   ),
                 ),
+                const SizedBox(height: 8),
                 Row(
                   children: [
                     Text(
                       'Launch',
                       style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
                         color: _isHovered
-                            ? widget.tool.accentColor
-                            : (isDark
-                                ? Colors.grey.shade500
-                                : Colors.grey.shade600),
+                            ? accentColor
+                            : PremiumColors.textTertiary(isDark),
                       ),
                     ),
                     const SizedBox(width: 4),
                     Icon(
                       Icons.arrow_forward_rounded,
-                      size: 12,
+                      size: 13,
                       color: _isHovered
-                          ? widget.tool.accentColor
-                          : (isDark
-                              ? Colors.grey.shade500
-                              : Colors.grey.shade600),
+                          ? accentColor
+                          : PremiumColors.textTertiary(isDark),
                     ),
                   ],
                 ),
@@ -717,6 +696,7 @@ class _RecentFilesSectionState extends State<RecentFilesSection> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final dividerColor = PremiumColors.divider(isDark);
 
     return FutureBuilder<List<HistoryItem>>(
       future: _historyFuture,
@@ -727,59 +707,55 @@ class _RecentFilesSectionState extends State<RecentFilesSection> {
         return Container(
           width: double.infinity,
           decoration: BoxDecoration(
-            color: isDark
-                ? PremiumColors.darkSurfacePrimary
-                : PremiumColors.lightSurfacePrimary,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: isDark
-                  ? PremiumColors.darkDivider
-                  : PremiumColors.lightDivider,
-            ),
+            color: PremiumColors.surface(isDark),
+            borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
+            border: Border.all(color: dividerColor),
+            boxShadow: PremiumShadows.subtleCard(isDark),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.schedule_rounded,
-                      size: 18,
-                      color: PremiumColors.brandRed,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Recent Documents',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: isDark ? Colors.white : const Color(0xFF1E1E1E),
+                    Expanded(
+                      child: Text(
+                        'Recent Documents',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: PremiumTypography.headlineSmall.copyWith(
+                          color: PremiumColors.textPrimary(isDark),
+                        ),
                       ),
                     ),
-                    const Spacer(),
+                    const SizedBox(width: 8),
                     TextButton(
                       onPressed: widget.onViewAll,
                       style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
                         minimumSize: const Size(0, 32),
                       ),
                       child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
                             'View All',
                             style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: PremiumColors.brandRed,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              color: isDark
+                                  ? PremiumColors.brandRedDarkMode
+                                  : PremiumColors.brandRed,
                             ),
                           ),
                           const SizedBox(width: 2),
                           Icon(
                             Icons.chevron_right_rounded,
                             size: 16,
-                            color: PremiumColors.brandRed,
+                            color: isDark
+                                ? PremiumColors.brandRedDarkMode
+                                : PremiumColors.brandRed,
                           ),
                         ],
                       ),
@@ -787,38 +763,33 @@ class _RecentFilesSectionState extends State<RecentFilesSection> {
                   ],
                 ),
               ),
-              Divider(
-                height: 1,
-                color: isDark
-                    ? PremiumColors.darkDivider
-                    : PremiumColors.lightDivider,
-              ),
+              Divider(height: 1, color: dividerColor),
               if (displayItems.isEmpty)
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 28,
+                    horizontal: 16,
+                  ),
                   child: Center(
                     child: Column(
                       children: [
                         Icon(
                           Icons.folder_open_outlined,
-                          size: 36,
-                          color: isDark ? Colors.grey.shade600 : Colors.grey.shade400,
+                          size: 32,
+                          color: PremiumColors.textTertiary(isDark),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           'No recent documents',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                            color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                          style: PremiumTypography.labelLarge.copyWith(
+                            color: PremiumColors.textSecondary(isDark),
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Open any PDF to view it here for rapid access',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: isDark ? Colors.grey.shade500 : Colors.grey.shade500,
+                          'Opened PDFs appear here for quick access',
+                          style: PremiumTypography.bodySmall.copyWith(
+                            color: PremiumColors.textTertiary(isDark),
                           ),
                         ),
                       ],
@@ -832,16 +803,14 @@ class _RecentFilesSectionState extends State<RecentFilesSection> {
                   itemCount: displayItems.length,
                   separatorBuilder: (context, index) => Divider(
                     height: 1,
-                    indent: 48,
-                    color: isDark
-                        ? PremiumColors.darkDivider.withValues(alpha: 0.6)
-                        : PremiumColors.lightDivider.withValues(alpha: 0.6),
+                    indent: 60,
+                    color: dividerColor,
                   ),
                   itemBuilder: (context, index) {
                     final item = displayItems[index];
                     final isFav = _favorites.contains(item.filePath);
                     final dateFormatted = item.timestamp > 0
-                        ? DateFormat('MMM d, yyyy \u2022 h:mm a').format(
+                        ? DateFormat('MMM d, yyyy \u00b7 h:mm a').format(
                             DateTime.fromMillisecondsSinceEpoch(item.timestamp),
                           )
                         : '';
@@ -862,13 +831,19 @@ class _RecentFilesSectionState extends State<RecentFilesSection> {
                                 width: 32,
                                 height: 32,
                                 decoration: BoxDecoration(
-                                  color: PremiumColors.brandRed.withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(6),
+                                  color: PremiumColors.brandRed.withValues(
+                                    alpha: isDark ? 0.18 : 0.09,
+                                  ),
+                                  borderRadius: BorderRadius.circular(
+                                    PremiumSpacing.radiusSm,
+                                  ),
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.picture_as_pdf_rounded,
-                                  size: 18,
-                                  color: PremiumColors.brandRed,
+                                  size: 17,
+                                  color: isDark
+                                      ? PremiumColors.brandRedDarkMode
+                                      : PremiumColors.brandRed,
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -881,23 +856,23 @@ class _RecentFilesSectionState extends State<RecentFilesSection> {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                        color: isDark
-                                            ? Colors.white
-                                            : const Color(0xFF1E1E1E),
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w500,
+                                        color:
+                                            PremiumColors.textPrimary(isDark),
                                       ),
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
                                       sizeStr.isNotEmpty
-                                          ? '$sizeStr \u2022 $dateFormatted'
+                                          ? '$sizeStr \u00b7 $dateFormatted'
                                           : dateFormatted,
                                       style: TextStyle(
-                                        fontSize: 11,
-                                        color: isDark
-                                            ? Colors.grey.shade400
-                                            : Colors.grey.shade600,
+                                        fontSize: 12,
+                                        fontFeatures:
+                                            PremiumTypography.tabular,
+                                        color:
+                                            PremiumColors.textTertiary(isDark),
                                       ),
                                     ),
                                   ],
@@ -908,27 +883,23 @@ class _RecentFilesSectionState extends State<RecentFilesSection> {
                                   isFav
                                       ? Icons.star_rounded
                                       : Icons.star_outline_rounded,
-                                  size: 20,
+                                  size: 19,
                                   color: isFav
-                                      ? PremiumColors.luxuryGold
-                                      : (isDark
-                                          ? Colors.grey.shade500
-                                          : Colors.grey.shade400),
+                                      ? PremiumColors.semanticWarning(isDark)
+                                      : PremiumColors.textTertiary(isDark),
                                 ),
                                 tooltip: isFav
-                                    ? 'Remove from Favorites'
-                                    : 'Add to Favorites',
+                                    ? 'Remove from favorites'
+                                    : 'Add to favorites',
                                 onPressed: () => _toggleFavorite(item.filePath),
                               ),
                               IconButton(
                                 icon: Icon(
                                   Icons.close_rounded,
                                   size: 16,
-                                  color: isDark
-                                      ? Colors.grey.shade500
-                                      : Colors.grey.shade400,
+                                  color: PremiumColors.textTertiary(isDark),
                                 ),
-                                tooltip: 'Remove from Recent',
+                                tooltip: 'Remove from recent',
                                 onPressed: () => _removeItem(item.filePath),
                               ),
                             ],
@@ -992,37 +963,39 @@ class _ToolSearchDialogState extends State<ToolSearchDialog> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final dividerColor = PremiumColors.divider(isDark);
 
     return Dialog(
-      backgroundColor: isDark
-          ? PremiumColors.darkSurfacePrimary
-          : PremiumColors.lightSurfacePrimary,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      elevation: 24,
+      backgroundColor: PremiumColors.surface(isDark),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(PremiumSpacing.radiusXl),
+        side: BorderSide(color: dividerColor),
+      ),
+      elevation: 0,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560, maxHeight: 520),
+        constraints: const BoxConstraints(maxWidth: 540, maxHeight: 480),
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Row(
                 children: [
                   Icon(
                     Icons.search_rounded,
-                    color: PremiumColors.brandRed,
-                    size: 22,
+                    color: PremiumColors.textTertiary(isDark),
+                    size: 20,
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: TextField(
                       controller: _searchController,
                       autofocus: true,
                       style: TextStyle(
                         fontSize: 15,
-                        color: isDark ? Colors.white : const Color(0xFF1E1E1E),
+                        color: PremiumColors.textPrimary(isDark),
                       ),
                       decoration: const InputDecoration(
-                        hintText: 'Search tools (e.g. Merge, Compress, Sign)...',
+                        hintText: 'Search tools',
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
@@ -1037,69 +1010,76 @@ class _ToolSearchDialogState extends State<ToolSearchDialog> {
                       onPressed: () => _searchController.clear(),
                     ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.08)
-                          : Colors.black.withValues(alpha: 0.05),
+                      color: PremiumColors.surfaceSecondary(isDark),
                       borderRadius: BorderRadius.circular(4),
+                      border: Border.all(color: dividerColor),
                     ),
                     child: Text(
                       'ESC',
                       style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w500,
+                        fontFeatures: PremiumTypography.tabular,
+                        color: PremiumColors.textTertiary(isDark),
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-            Divider(
-              height: 1,
-              color: isDark
-                  ? PremiumColors.darkDivider
-                  : PremiumColors.lightDivider,
-            ),
+            Divider(height: 1, color: dividerColor),
             Expanded(
               child: _filteredTools.isEmpty
                   ? Center(
                       child: Text(
-                        'No tools found for "${_searchController.text}"',
-                        style: TextStyle(
-                          color: isDark
-                              ? Colors.grey.shade400
-                              : Colors.grey.shade600,
+                        'No tools match "${_searchController.text}"',
+                        style: PremiumTypography.bodyMedium.copyWith(
+                          color: PremiumColors.textSecondary(isDark),
                         ),
                       ),
                     )
-                  : ListView.builder(
+                  : ListView.separated(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
                       itemCount: _filteredTools.length,
+                      separatorBuilder: (_, _) => Divider(
+                        height: 1,
+                        indent: 62,
+                        color: dividerColor,
+                      ),
                       itemBuilder: (context, index) {
                         final tool = _filteredTools[index];
                         return ListTile(
+                          dense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 4,
+                          ),
                           leading: Container(
-                            width: 36,
-                            height: 36,
+                            width: 34,
+                            height: 34,
                             decoration: BoxDecoration(
-                              color: tool.accentColor.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(8),
+                              color: PremiumColors.surfaceSecondary(isDark),
+                              borderRadius: BorderRadius.circular(
+                                PremiumSpacing.radiusSm,
+                              ),
                             ),
                             child: Icon(
                               tool.icon,
-                              size: 20,
-                              color: tool.accentColor,
+                              size: 18,
+                              color: PremiumColors.textPrimary(isDark),
                             ),
                           ),
                           title: Text(
                             tool.title,
                             style: TextStyle(
                               fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: isDark
-                                  ? Colors.white
-                                  : const Color(0xFF1E1E1E),
+                              fontWeight: FontWeight.w500,
+                              color: PremiumColors.textPrimary(isDark),
                             ),
                           ),
                           subtitle: Text(
@@ -1107,31 +1087,15 @@ class _ToolSearchDialogState extends State<ToolSearchDialog> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 11.5,
-                              color: isDark
-                                  ? Colors.grey.shade400
-                                  : Colors.grey.shade600,
+                              fontSize: 12,
+                              color: PremiumColors.textSecondary(isDark),
                             ),
                           ),
-                          trailing: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isDark
-                                  ? Colors.white.withValues(alpha: 0.06)
-                                  : Colors.black.withValues(alpha: 0.04),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              tool.category.label,
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: isDark
-                                    ? Colors.grey.shade400
-                                    : Colors.grey.shade600,
-                              ),
+                          trailing: Text(
+                            tool.category.label,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: PremiumColors.textTertiary(isDark),
                             ),
                           ),
                           onTap: () {

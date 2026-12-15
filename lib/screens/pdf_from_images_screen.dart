@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
+import 'package:openpdf_tools/config/premium_theme.dart';
 import 'package:openpdf_tools/widgets/in_app_file_picker.dart';
 import 'package:openpdf_tools/utils/output_path_helper.dart';
 import 'package:openpdf_tools/utils/platform_helper.dart';
@@ -174,27 +175,151 @@ class _PdfFromImagesScreenState extends State<PdfFromImagesScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final width = MediaQuery.of(context).size.width;
+    final isMobile = width < 600;
+    final dividerColor = PremiumColors.divider(isDark);
+
     return Scaffold(
-      backgroundColor: isDark
-          ? const Color(0xFF0F0F0F)
-          : const Color(0xFFFAFAFA),
+      backgroundColor: PremiumColors.bg(isDark),
       appBar: AppBar(
         title: const Text('PDF from Images'),
-        backgroundColor: isDark ? const Color(0xFF1C1C1C) : Colors.white,
-        foregroundColor: isDark ? Colors.white : Colors.black87,
         actions: [
           IconButton(
-            icon: const Icon(Icons.add_photo_alternate),
+            icon: const Icon(Icons.add_photo_alternate_outlined, size: 20),
+            tooltip: 'Add images',
             onPressed: pickImages,
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Expanded(
+      bottomNavigationBar: SafeArea(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+          decoration: BoxDecoration(
+            color: PremiumColors.chrome(isDark),
+            border: Border(top: BorderSide(color: dividerColor)),
+          ),
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: PremiumSpacing.maxFormWidth,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _isProcessing ? null : pickImages,
+                      icon: const Icon(Icons.add_photo_alternate_outlined, size: 17),
+                      label: Text(
+                        _imageBytesList.isEmpty ? 'Select Images' : 'Add More',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: ElevatedButton.icon(
+                      onPressed: (_imageBytesList.isEmpty || _isProcessing)
+                          ? null
+                          : createPdf,
+                      icon: _isProcessing
+                          ? const SizedBox(
+                              height: 16,
+                              width: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.picture_as_pdf_rounded, size: 17),
+                      label: Text(
+                        _isProcessing
+                            ? 'Creating PDF...'
+                            : _imageBytesList.isEmpty
+                            ? 'Create PDF'
+                            : 'Create PDF (${_imageBytesList.length})',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: PremiumSpacing.maxFormWidth,
+            ),
             child: _imageBytesList.isEmpty
-                ? const Center(child: Text('No images selected'))
-                : ReorderableListView(
+                ? Padding(
+                    padding: EdgeInsets.all(isMobile ? 16 : 24),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 40,
+                      ),
+                      decoration: BoxDecoration(
+                        color: PremiumColors.surface(isDark),
+                        borderRadius: BorderRadius.circular(
+                          PremiumSpacing.radiusLg,
+                        ),
+                        border: Border.all(color: dividerColor),
+                        boxShadow: PremiumShadows.subtleCard(isDark),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: PremiumColors.surfaceSecondary(isDark),
+                              borderRadius: BorderRadius.circular(
+                                PremiumSpacing.radiusMd,
+                              ),
+                            ),
+                            child: Icon(
+                              Icons.photo_library_outlined,
+                              size: 24,
+                              color: PremiumColors.textSecondary(isDark),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            'No images selected',
+                            style: PremiumTypography.headlineSmall.copyWith(
+                              color: PremiumColors.textPrimary(isDark),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Pick photos or scans and drag to arrange page order',
+                            textAlign: TextAlign.center,
+                            style: PremiumTypography.bodySmall.copyWith(
+                              color: PremiumColors.textSecondary(isDark),
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          ElevatedButton.icon(
+                            onPressed: pickImages,
+                            icon: const Icon(
+                              Icons.add_photo_alternate_outlined,
+                              size: 17,
+                            ),
+                            label: const Text('Select Images'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : ReorderableListView.builder(
+                    padding: EdgeInsets.all(isMobile ? 16 : 24),
+                    buildDefaultDragHandles: false,
+                    itemCount: _imageBytesList.length,
                     // ignore: deprecated_member_use
                     onReorder: (oldIndex, newIndex) {
                       setState(() {
@@ -205,25 +330,65 @@ class _PdfFromImagesScreenState extends State<PdfFromImagesScreen> {
                         _imageNames.insert(newIndex, itemName);
                       });
                     },
-                    padding: const EdgeInsets.only(top: 8),
-                    children: List.generate(_imageBytesList.length, (i) {
-                      return ListTile(
+                    itemBuilder: (context, i) {
+                      return Container(
                         key: ValueKey('image-$i-${_imageNames[i]}'),
-                        leading: ClipRRect(
-                          borderRadius: BorderRadius.circular(6),
-                          child: Image.memory(
-                            _imageBytesList[i],
-                            width: 56,
-                            height: 56,
-                            fit: BoxFit.cover,
+                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: PremiumColors.surface(isDark),
+                          borderRadius: BorderRadius.circular(
+                            PremiumSpacing.radiusMd,
                           ),
+                          border: Border.all(color: dividerColor),
                         ),
-                        title: Text(_imageNames[i]),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
+                        child: Row(
                           children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(
+                                PremiumSpacing.radiusXs,
+                              ),
+                              child: Image.memory(
+                                _imageBytesList[i],
+                                width: 48,
+                                height: 48,
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _imageNames[i],
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w500,
+                                      color: PremiumColors.textPrimary(isDark),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Page ${i + 1}',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontFeatures: PremiumTypography.tabular,
+                                      color: PremiumColors.textTertiary(isDark),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                             IconButton(
-                              icon: const Icon(Icons.delete_outline),
+                              icon: Icon(
+                                Icons.delete_outline_rounded,
+                                size: 19,
+                                color: PremiumColors.textTertiary(isDark),
+                              ),
+                              tooltip: 'Remove',
                               onPressed: () {
                                 setState(() {
                                   _imageBytesList.removeAt(i);
@@ -231,35 +396,26 @@ class _PdfFromImagesScreenState extends State<PdfFromImagesScreen> {
                                 });
                               },
                             ),
-                            const Padding(
-                              padding: EdgeInsets.only(left: 8.0),
-                              child: Icon(Icons.drag_handle),
+                            ReorderableDragStartListener(
+                              index: i,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                ),
+                                child: Icon(
+                                  Icons.drag_handle_rounded,
+                                  size: 20,
+                                  color: PremiumColors.textTertiary(isDark),
+                                ),
+                              ),
                             ),
                           ],
                         ),
                       );
-                    }),
+                    },
                   ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: ElevatedButton(
-              onPressed: (_imageBytesList.isEmpty || _isProcessing)
-                  ? null
-                  : createPdf,
-              child: _isProcessing
-                  ? const SizedBox(
-                      height: 18,
-                      width: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Text('Create & Share PDF'),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

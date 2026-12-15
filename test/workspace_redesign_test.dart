@@ -1,7 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:openpdf_tools/main.dart';
+import 'package:openpdf_tools/services/theme_service.dart' as theme_service;
 import 'package:openpdf_tools/widgets/workspace_components.dart';
 import 'package:openpdf_tools/screens/all_tools_screen.dart';
+import 'package:openpdf_tools/screens/dashboard_home_screen.dart';
+import 'package:openpdf_tools/screens/downloads_screen.dart';
+import 'package:openpdf_tools/screens/settings_screen.dart';
+import 'package:openpdf_tools/screens/splash_screen.dart';
 import 'package:openpdf_tools/config/premium_theme.dart';
 
 void main() {
@@ -137,5 +145,90 @@ void main() {
       await tester.pumpAndSettle();
       expect(selectedTool?.id, 'merge');
     });
+
+    testWidgets(
+      'ResponsiveHomeScreen renders cleanly without overflow across mobile, tablet, and desktop viewports',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final themeService = theme_service.ThemeService();
+        await themeService.initialize();
+
+        final viewports = <Size>[
+          const Size(320, 568), // Small phone
+          const Size(375, 812), // iPhone / Web mobile
+          const Size(768, 1024), // iPad / Web tablet
+          const Size(800, 600), // Narrow desktop / test default
+          const Size(1440, 900), // Wide desktop
+        ];
+
+        for (final size in viewports) {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1.0;
+
+          await tester.pumpWidget(
+            ChangeNotifierProvider<theme_service.ThemeService>.value(
+              value: themeService,
+              child: MaterialApp(
+                theme: createLightTheme(),
+                darkTheme: createDarkTheme(),
+                home: const ResponsiveHomeScreen(),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final err = tester.takeException();
+          expect(err, isNull, reason: 'Viewport $size failed: $err');
+        }
+
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      },
+    );
+
+    testWidgets(
+      'Core screens render cleanly in dark mode with 1.3x text scale',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final themeService = theme_service.ThemeService();
+        await themeService.initialize();
+        await themeService.setThemeMode(theme_service.ThemeMode.dark);
+        await themeService.setTextScaleFactor(1.3);
+
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+
+        for (final screen in [
+          const SplashScreen(),
+          const DashboardHomeScreen(),
+          const AllToolsScreen(),
+          const SettingsScreen(),
+          const DownloadsScreen(),
+        ]) {
+          await tester.pumpWidget(
+            ChangeNotifierProvider<theme_service.ThemeService>.value(
+              value: themeService,
+              child: MaterialApp(
+                theme: createLightTheme(),
+                darkTheme: createDarkTheme(),
+                themeMode: ThemeMode.dark,
+                builder: (context, child) => MediaQuery(
+                  data: MediaQuery.of(context).copyWith(
+                    textScaler: const TextScaler.linear(1.3),
+                  ),
+                  child: child!,
+                ),
+                home: screen,
+              ),
+            ),
+          );
+          await tester.pump(const Duration(milliseconds: 200));
+          final err = tester.takeException();
+          expect(err, isNull, reason: 'Screen ${screen.runtimeType} failed: $err');
+        }
+
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      },
+    );
   });
 }

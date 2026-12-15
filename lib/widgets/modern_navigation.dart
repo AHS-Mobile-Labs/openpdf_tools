@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../config/premium_theme.dart';
 
@@ -40,211 +41,233 @@ class ModernNavigationRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final width = isExpanded ? 240.0 : 68.0;
+    final dividerColor = PremiumColors.divider(isDark);
+    final width = isExpanded ? 248.0 : 68.0;
 
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.easeInOut,
+      duration: PremiumMotion.menu,
+      curve: PremiumMotion.curve,
       width: width,
       decoration: BoxDecoration(
-        color: isDark
-            ? PremiumColors.darkSurfacePrimary
-            : PremiumColors.lightSurfacePrimary,
-        border: Border(
-          right: BorderSide(
-            color: isDark
-                ? PremiumColors.darkDivider
-                : PremiumColors.lightDivider,
-            width: 1.0,
-          ),
-        ),
+        color: PremiumColors.chrome(isDark),
+        border: Border(right: BorderSide(color: dividerColor, width: 1)),
       ),
-      child: Column(
-        children: [
-          if (header != null) ...[
-            Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: isExpanded ? 16 : 8,
-                vertical: 14,
-              ),
-              child: header!,
-            ),
-            Divider(
-              color: isDark
-                  ? PremiumColors.darkDivider
-                  : PremiumColors.lightDivider,
-              height: 1,
-            ),
-          ],
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              itemCount: items.length,
-              itemBuilder: (context, index) {
-                final isSelected = selectedIndex == index;
-                final item = items[index];
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final showExpanded = isExpanded && constraints.maxWidth >= 150;
+          return Column(
+            children: [
+              if (header != null) ...[
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: showExpanded ? 16 : 8,
+                    vertical: 12,
+                  ),
+                  child: header!,
+                ),
+                Divider(color: dividerColor, height: 1),
+              ],
+              Expanded(
+                child: ListView.builder(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  itemCount: items.length,
+                  itemBuilder: (context, index) {
+                    final isSelected = selectedIndex == index;
+                    final item = items[index];
+                    final showSectionHeader = showExpanded &&
+                        item.section != null &&
+                        (index == 0 ||
+                            items[index - 1].section != item.section);
 
-                final showSectionHeader = isExpanded &&
-                    item.section != null &&
-                    (index == 0 || items[index - 1].section != item.section);
-
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (showSectionHeader)
-                      Padding(
-                        padding: const EdgeInsets.only(
-                          left: 18,
-                          top: 14,
-                          bottom: 6,
-                        ),
-                        child: Text(
-                          item.section!.toUpperCase(),
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.8,
-                            color: isDark
-                                ? Colors.grey.shade500
-                                : Colors.grey.shade600,
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (showSectionHeader)
+                          Padding(
+                            padding: EdgeInsets.only(
+                              left: 16,
+                              right: 16,
+                              top: index == 0 ? 4 : 20,
+                              bottom: 6,
+                            ),
+                            child: Text(
+                              item.section!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                letterSpacing: 0.1,
+                                color: PremiumColors.textTertiary(isDark),
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                    Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isExpanded ? 8 : 6,
-                        vertical: 2,
-                      ),
-                      child: Tooltip(
-                        message: isExpanded ? '' : item.label,
-                        preferBelow: false,
-                        waitDuration: const Duration(milliseconds: 300),
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            onTap: () => onIndexChanged(index),
-                            borderRadius: BorderRadius.circular(8),
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 150),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(8),
-                                color: isSelected
-                                    ? PremiumColors.brandRed.withValues(alpha: 0.12)
-                                    : Colors.transparent,
-                              ),
-                              padding: EdgeInsets.symmetric(
-                                horizontal: isExpanded ? 12 : 0,
-                                vertical: 9,
-                              ),
-                              child: Row(
-                                mainAxisAlignment: isExpanded
-                                    ? MainAxisAlignment.start
-                                    : MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    item.icon,
-                                    size: 20,
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: showExpanded ? 10 : 8,
+                            vertical: 1.5,
+                          ),
+                          child: Tooltip(
+                            message: showExpanded ? '' : item.label,
+                            preferBelow: false,
+                            waitDuration: const Duration(milliseconds: 350),
+                            child: Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                onTap: () => onIndexChanged(index),
+                                borderRadius: BorderRadius.circular(
+                                  PremiumSpacing.radiusSm,
+                                ),
+                                child: AnimatedContainer(
+                                  duration: PremiumMotion.quick,
+                                  curve: PremiumMotion.curve,
+                                  height: 36,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(
+                                      PremiumSpacing.radiusSm,
+                                    ),
                                     color: isSelected
-                                        ? PremiumColors.brandRed
-                                        : (isDark
-                                            ? Colors.grey.shade400
-                                            : Colors.grey.shade600),
+                                        ? PremiumColors.brandRed.withValues(
+                                            alpha: isDark ? 0.18 : 0.10,
+                                          )
+                                        : Colors.transparent,
                                   ),
-                                  if (isExpanded) ...[
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Text(
-                                        item.label,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: isSelected
-                                              ? FontWeight.w700
-                                              : FontWeight.w500,
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: showExpanded ? 10 : 0,
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment: showExpanded
+                                        ? MainAxisAlignment.start
+                                        : MainAxisAlignment.center,
+                                    children: [
+                                      SizedBox(
+                                        width: 20,
+                                        child: Icon(
+                                          item.icon,
+                                          size: 17,
                                           color: isSelected
-                                              ? PremiumColors.brandRed
-                                              : (isDark
-                                                  ? Colors.grey.shade300
-                                                  : const Color(0xFF1E1E1E)),
+                                              ? (isDark
+                                                    ? PremiumColors
+                                                          .brandRedDarkMode
+                                                    : PremiumColors.brandRed)
+                                              : PremiumColors.textSecondary(
+                                                  isDark,
+                                                ),
                                         ),
                                       ),
-                                    ),
-                                    if (item.badge != null)
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 6,
-                                          vertical: 2,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: isSelected
-                                              ? PremiumColors.brandRed
-                                              : (isDark
-                                                  ? Colors.grey.shade800
-                                                  : Colors.grey.shade200),
-                                          borderRadius:
-                                              BorderRadius.circular(4),
-                                        ),
-                                        child: Text(
-                                          item.badge!,
-                                          style: TextStyle(
-                                            fontSize: 9,
-                                            fontWeight: FontWeight.w700,
-                                            color: isSelected
-                                              ? Colors.white
-                                              : (isDark
-                                                  ? Colors.grey.shade400
-                                                  : Colors.grey.shade700),
+                                      if (showExpanded) ...[
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            item.label,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 13.5,
+                                              fontWeight: isSelected
+                                                  ? FontWeight.w600
+                                                  : FontWeight.w500,
+                                              color: isSelected
+                                                  ? (isDark
+                                                        ? PremiumColors.darkText
+                                                        : PremiumColors
+                                                              .brandRed)
+                                                  : PremiumColors.textPrimary(
+                                                      isDark,
+                                                    ),
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                  ],
-                                ],
+                                        if (item.badge != null)
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 2,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: isSelected
+                                                  ? PremiumColors.brandRed
+                                                        .withValues(alpha: 0.14)
+                                                  : PremiumColors
+                                                        .surfaceSecondary(
+                                                          isDark,
+                                                        ),
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                    PremiumSpacing.radiusXs,
+                                                  ),
+                                            ),
+                                            child: Text(
+                                              item.badge!,
+                                              style: TextStyle(
+                                                fontSize: 10.5,
+                                                fontWeight: FontWeight.w500,
+                                                fontFeatures:
+                                                    PremiumTypography.tabular,
+                                                color: isSelected
+                                                    ? (isDark
+                                                          ? PremiumColors
+                                                                .brandRedDarkMode
+                                                          : PremiumColors
+                                                                .brandRed)
+                                                    : PremiumColors
+                                                          .textTertiary(isDark),
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-          if (footer != null || onToggleExpanded != null) ...[
-            Divider(
-              color: isDark
-                  ? PremiumColors.darkDivider
-                  : PremiumColors.lightDivider,
-              height: 1,
-            ),
-            Padding(
-              padding: const EdgeInsets.all(10),
-              child: Row(
-                mainAxisAlignment: isExpanded
-                    ? MainAxisAlignment.spaceBetween
-                    : MainAxisAlignment.center,
-                children: [
-                  ?footer,
-                  if (onToggleExpanded != null)
-                    IconButton(
-                      icon: Icon(
-                        isExpanded
-                            ? Icons.chevron_left_rounded
-                            : Icons.chevron_right_rounded,
-                        size: 20,
-                        color: isDark
-                            ? Colors.grey.shade400
-                            : Colors.grey.shade600,
-                      ),
-                      tooltip: isExpanded ? 'Collapse Sidebar' : 'Expand Sidebar',
-                      onPressed: onToggleExpanded,
-                    ),
-                ],
+                      ],
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
-        ],
+              if (footer != null || onToggleExpanded != null) ...[
+                Divider(color: dividerColor, height: 1),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: showExpanded
+                        ? MainAxisAlignment.spaceBetween
+                        : MainAxisAlignment.center,
+                    children: [
+                      if (showExpanded && footer != null)
+                        Expanded(child: footer!),
+                      if (onToggleExpanded != null)
+                        SizedBox(
+                          width: 36,
+                          height: 36,
+                          child: IconButton(
+                            padding: EdgeInsets.zero,
+                            icon: Icon(
+                              isExpanded
+                                  ? Icons.chevron_left_rounded
+                                  : Icons.chevron_right_rounded,
+                              size: 18,
+                              color: PremiumColors.textSecondary(isDark),
+                            ),
+                            tooltip: isExpanded
+                                ? 'Collapse sidebar'
+                                : 'Expand sidebar',
+                            onPressed: onToggleExpanded,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -265,88 +288,83 @@ class ModernBottomNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final dividerColor = PremiumColors.divider(isDark);
     final displayItems = items.length > 5 ? items.take(5).toList() : items;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark
-            ? PremiumColors.darkSurfacePrimary
-            : PremiumColors.lightSurfacePrimary,
-        border: Border(
-          top: BorderSide(
-            color: isDark
-                ? PremiumColors.darkDivider
-                : PremiumColors.lightDivider,
-            width: 1.0,
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+        child: Container(
+          decoration: BoxDecoration(
+            color: PremiumColors.chrome(isDark).withValues(alpha: 0.88),
+            border: Border(top: BorderSide(color: dividerColor, width: 1)),
           ),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: List.generate(displayItems.length, (index) {
-              final isSelected = selectedIndex == index;
-              final item = displayItems[index];
+          child: SafeArea(
+            top: false,
+            child: SizedBox(
+              height: 60,
+              child: Row(
+                children: List.generate(displayItems.length, (index) {
+                  final isSelected = selectedIndex == index;
+                  final item = displayItems[index];
+                  final activeColor = isDark
+                      ? PremiumColors.brandRedDarkMode
+                      : PremiumColors.brandRed;
 
-              return Expanded(
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: () => onIndexChanged(index),
-                    borderRadius: BorderRadius.circular(8),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 4,
+                  return Expanded(
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () => onIndexChanged(index),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            AnimatedContainer(
+                              duration: PremiumMotion.quick,
+                              curve: PremiumMotion.curve,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(14),
+                                color: isSelected
+                                    ? PremiumColors.brandRed.withValues(
+                                        alpha: isDark ? 0.20 : 0.10,
+                                      )
+                                    : Colors.transparent,
+                              ),
+                              child: Icon(
+                                item.icon,
+                                size: 21,
+                                color: isSelected
+                                    ? activeColor
+                                    : PremiumColors.textTertiary(isDark),
+                              ),
                             ),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                              color: isSelected
-                                  ? PremiumColors.brandRed.withValues(alpha: 0.12)
-                                  : Colors.transparent,
+                            const SizedBox(height: 2),
+                            Text(
+                              item.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: isSelected
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                                color: isSelected
+                                    ? activeColor
+                                    : PremiumColors.textTertiary(isDark),
+                              ),
                             ),
-                            child: Icon(
-                              item.icon,
-                              size: 20,
-                              color: isSelected
-                                  ? PremiumColors.brandRed
-                                  : (isDark
-                                      ? Colors.grey.shade400
-                                      : Colors.grey.shade600),
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            item.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: isSelected
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                              color: isSelected
-                                  ? PremiumColors.brandRed
-                                  : (isDark
-                                      ? Colors.grey.shade400
-                                      : Colors.grey.shade600),
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ),
-              );
-            }),
+                  );
+                }),
+              ),
+            ),
           ),
         ),
       ),

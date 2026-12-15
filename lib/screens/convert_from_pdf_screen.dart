@@ -11,6 +11,7 @@ import 'package:openpdf_tools/utils/uri_to_file.dart';
 import 'package:openpdf_tools/utils/web_file_saver.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as path_lib;
+import 'package:openpdf_tools/config/premium_theme.dart';
 import 'package:openpdf_tools/widgets/in_app_file_picker.dart';
 import 'package:openpdf_tools/services/format_conversion_service.dart';
 import 'package:archive/archive.dart';
@@ -571,114 +572,198 @@ class _ConvertFromPdfScreenState extends State<ConvertFromPdfScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final width = MediaQuery.of(context).size.width;
+    final isMobile = width < 600;
+    final dividerColor = PremiumColors.divider(isDark);
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+    final cols = width < 400
+        ? 2
+        : width < 640
+        ? 3
+        : width < 960
+        ? 4
+        : 5;
+    final cardHeight = (118 * textScale.clamp(1.0, 1.35)).toDouble();
+
     return Scaffold(
-      backgroundColor: isDark
-          ? const Color(0xFF0F0F0F)
-          : const Color(0xFFFAFAFA),
-      appBar: AppBar(
-        title: const Text('Convert from PDF'),
-        backgroundColor: isDark ? const Color(0xFF1C1C1C) : Colors.white,
-        foregroundColor: isDark ? Colors.white : Colors.black87,
-        elevation: 0,
-      ),
-      body: Column(
-        children: [
-          if (_hasSelectedPdf)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              color: isDark
-                  ? Colors.green.shade900.withValues(alpha: 0.4)
-                  : Colors.green.shade100,
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.check_circle,
-                    color: isDark
-                        ? Colors.green.shade300
-                        : Colors.green.shade700,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'PDF Selected',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14,
-                          ),
-                        ),
-                        Text(
-                          _selectedDisplayName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                      ],
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: _clearSelectedPdf,
-                    child: const Text('Clear'),
-                  ),
-                ],
-              ),
+      backgroundColor: PremiumColors.bg(isDark),
+      appBar: AppBar(title: const Text('Export from PDF')),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: PremiumSpacing.maxContentWidth,
             ),
-          Expanded(
-            child: !_hasSelectedPdf
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.file_upload,
-                          size: 64,
-                          color: Colors.grey.shade400,
-                        ),
-                        const SizedBox(height: 16),
-                        const Text(
-                          'Select a PDF to convert',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                        ElevatedButton.icon(
-                          onPressed: _pickPdf,
-                          icon: const Icon(Icons.folder_open),
-                          label: const Text('Choose PDF'),
-                        ),
-                      ],
+            child: Column(
+              children: [
+                if (_hasSelectedPdf)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      isMobile ? 16 : 24,
+                      16,
+                      isMobile ? 16 : 24,
+                      0,
                     ),
-                  )
-                : GridView.builder(
-                    padding: const EdgeInsets.all(16),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 3,
-                          childAspectRatio: 1.0,
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 12,
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: PremiumColors.surface(isDark),
+                        borderRadius: BorderRadius.circular(
+                          PremiumSpacing.radiusLg,
                         ),
-                    itemCount: conversionFormats.length,
-                    itemBuilder: (context, index) {
-                      final format = conversionFormats[index];
-                      final isSelected = _selectedFormat == format.format;
-                      final isProcessing = _isProcessing && isSelected;
-                      return _ConversionFormatCard(
-                        format: format,
-                        isDark: isDark,
-                        isProcessing: isProcessing,
-                        isDisabled: _isProcessing && !isSelected,
-                        onTap: _isProcessing ? null : () => _convertPdf(format),
-                      );
-                    },
+                        border: Border.all(color: dividerColor),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.picture_as_pdf_rounded,
+                            color: isDark
+                                ? PremiumColors.brandRedDarkMode
+                                : PremiumColors.brandRed,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Selected PDF',
+                                  style: PremiumTypography.labelMedium.copyWith(
+                                    color: PremiumColors.textSecondary(isDark),
+                                  ),
+                                ),
+                                Text(
+                                  _selectedDisplayName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: PremiumTypography.labelLarge.copyWith(
+                                    color: PremiumColors.textPrimary(isDark),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: _clearSelectedPdf,
+                            child: const Text('Clear'),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
+                Expanded(
+                  child: !_hasSelectedPdf
+                      ? Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(isMobile ? 16 : 24),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                maxWidth: PremiumSpacing.maxFormWidth,
+                              ),
+                              child: Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 24,
+                                  vertical: 40,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: PremiumColors.surface(isDark),
+                                  borderRadius: BorderRadius.circular(
+                                    PremiumSpacing.radiusLg,
+                                  ),
+                                  border: Border.all(color: dividerColor),
+                                  boxShadow: PremiumShadows.subtleCard(isDark),
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      width: 48,
+                                      height: 48,
+                                      decoration: BoxDecoration(
+                                        color: PremiumColors.surfaceSecondary(
+                                          isDark,
+                                        ),
+                                        borderRadius: BorderRadius.circular(
+                                          PremiumSpacing.radiusMd,
+                                        ),
+                                      ),
+                                      child: Icon(
+                                        Icons.transform_rounded,
+                                        size: 24,
+                                        color: PremiumColors.textSecondary(
+                                          isDark,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 14),
+                                    Text(
+                                      'Select a PDF to export',
+                                      style: PremiumTypography.headlineSmall
+                                          .copyWith(
+                                            color: PremiumColors.textPrimary(
+                                              isDark,
+                                            ),
+                                          ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Convert pages into images, text, SVG, or web formats',
+                                      textAlign: TextAlign.center,
+                                      style: PremiumTypography.bodySmall
+                                          .copyWith(
+                                            color: PremiumColors.textSecondary(
+                                              isDark,
+                                            ),
+                                          ),
+                                    ),
+                                    const SizedBox(height: 20),
+                                    ElevatedButton.icon(
+                                      onPressed: _pickPdf,
+                                      icon: const Icon(
+                                        Icons.folder_open_rounded,
+                                        size: 17,
+                                      ),
+                                      label: const Text('Choose PDF'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        )
+                      : GridView.builder(
+                          padding: EdgeInsets.all(isMobile ? 16 : 24),
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: cols,
+                                mainAxisExtent: cardHeight,
+                                crossAxisSpacing: 10,
+                                mainAxisSpacing: 10,
+                              ),
+                          itemCount: conversionFormats.length,
+                          itemBuilder: (context, index) {
+                            final format = conversionFormats[index];
+                            final isSelected = _selectedFormat == format.format;
+                            final isProcessing = _isProcessing && isSelected;
+                            return _ConversionFormatCard(
+                              format: format,
+                              isDark: isDark,
+                              isProcessing: isProcessing,
+                              isDisabled: _isProcessing && !isSelected,
+                              onTap: _isProcessing
+                                  ? null
+                                  : () => _convertPdf(format),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -699,7 +784,7 @@ class ConversionFormat {
   });
 }
 
-class _ConversionFormatCard extends StatefulWidget {
+class _ConversionFormatCard extends StatelessWidget {
   final ConversionFormat format;
   final bool isDark;
   final bool isProcessing;
@@ -712,141 +797,86 @@ class _ConversionFormatCard extends StatefulWidget {
     required this.isDisabled,
     required this.onTap,
   });
-  @override
-  State<_ConversionFormatCard> createState() => _ConversionFormatCardState();
-}
-
-class _ConversionFormatCardState extends State<_ConversionFormatCard>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _scaleAnimation;
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      duration: const Duration(milliseconds: 200),
-      vsync: this,
-    );
-    _scaleAnimation = Tween<double>(
-      begin: 1.0,
-      end: 0.95,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
-    return MouseRegion(
-      onEnter: (_) {
-        if (!widget.isDisabled && !widget.isProcessing) {
-          _controller.forward();
-        }
-      },
-      onExit: (_) {
-        if (!widget.isDisabled && !widget.isProcessing) {
-          _controller.reverse();
-        }
-      },
-      child: ScaleTransition(
-        scale: _scaleAnimation,
-        child: GestureDetector(
-          onTap: widget.isDisabled ? null : widget.onTap,
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: widget.format.color.withValues(alpha: 0.3),
-                width: 1.5,
-              ),
-              color: widget.isDark ? const Color(0xFF1C1C1C) : Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.08),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Stack(
-              children: [
-                Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: SingleChildScrollView(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(8),
-                              color: widget.format.color.withValues(alpha: 0.1),
-                            ),
-                            child: Icon(
-                              widget.format.icon,
-                              size: 20,
-                              color: widget.format.color,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Flexible(
-                            child: Text(
-                              widget.format.name,
-                              textAlign: TextAlign.center,
-                              maxLines: 2,
-                              overflow: TextOverflow.fade,
-                              style: TextStyle(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w600,
-                                height: 1.0,
-                                color: widget.isDisabled
-                                    ? Colors.grey
-                                    : widget.isDark
-                                    ? Colors.white
-                                    : Colors.black87,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                if (widget.isProcessing)
-                  Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      color: Colors.black.withValues(alpha: 0.5),
-                    ),
-                    child: const Center(
-                      child: SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            Colors.white,
-                          ),
-                          strokeWidth: 2,
+    final dividerColor = PremiumColors.divider(isDark);
+
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
+      child: InkWell(
+        onTap: isDisabled ? null : onTap,
+        borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
+            border: Border.all(color: dividerColor),
+            color: PremiumColors.surface(isDark),
+            boxShadow: PremiumShadows.subtleCard(isDark),
+          ),
+          padding: const EdgeInsets.all(12),
+          child: Stack(
+            children: [
+              Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(
+                          PremiumSpacing.radiusSm,
                         ),
+                        color: PremiumColors.surfaceSecondary(isDark),
+                      ),
+                      child: Icon(
+                        format.icon,
+                        size: 19,
+                        color: isDisabled
+                            ? PremiumColors.textTertiary(isDark)
+                            : PremiumColors.textPrimary(isDark),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      format.name,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        height: 1.25,
+                        color: isDisabled
+                            ? PremiumColors.textTertiary(isDark)
+                            : PremiumColors.textPrimary(isDark),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (isProcessing)
+                Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(
+                      PremiumSpacing.radiusLg,
+                    ),
+                    color: Colors.black.withValues(alpha: 0.45),
+                  ),
+                  child: const Center(
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                        strokeWidth: 2,
                       ),
                     ),
                   ),
-                if (widget.isDisabled && !widget.isProcessing)
-                  Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      color: Colors.grey.withValues(alpha: 0.3),
-                    ),
-                  ),
-              ],
-            ),
+                ),
+            ],
           ),
         ),
       ),

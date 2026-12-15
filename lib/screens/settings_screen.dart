@@ -8,6 +8,7 @@ import '../config/premium_theme.dart';
 import '../services/theme_service.dart' as theme_service;
 import '../services/pdf_opener_service.dart';
 import '../utils/platform_helper.dart';
+import 'downloads_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -26,6 +27,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final success = await _pdfOpenerService.registerAsPdfOpener();
       if (!mounted || !context.mounted) return;
       final info = _pdfOpenerService.getPlatformOpenerDetails();
+      final isDark = Theme.of(context).brightness == Brightness.dark;
 
       showDialog(
         context: context,
@@ -33,11 +35,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
           title: Row(
             children: [
               Icon(
-                success ? Icons.check_circle_rounded : Icons.info_outline_rounded,
-                color: success ? Colors.green : Colors.amber,
+                success
+                    ? Icons.check_circle_rounded
+                    : Icons.info_outline_rounded,
+                color: success
+                    ? PremiumColors.semanticSuccess(isDark)
+                    : PremiumColors.semanticWarning(isDark),
+                size: 20,
               ),
               const SizedBox(width: 10),
-              Text('${info.platformName} PDF Association'),
+              Expanded(child: Text('${info.platformName} PDF Association')),
             ],
           ),
           content: Column(
@@ -48,17 +55,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 info.status,
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               Text(
                 info.instructions,
-                style: const TextStyle(fontSize: 13, height: 1.4),
+                style: const TextStyle(fontSize: 13.5, height: 1.45),
               ),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Got it'),
+              child: const Text('Done'),
             ),
           ],
         ),
@@ -86,9 +93,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not open GitHub: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Could not open GitHub: $e')));
       }
     }
   }
@@ -97,169 +104,279 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final themeService = Provider.of<theme_service.ThemeService>(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isMobile = PlatformHelper.isMobile;
+    final width = MediaQuery.of(context).size.width;
+    final isMobile = width < 600;
+    final trueBlack = themeService.trueBlack;
+    final highContrast = themeService.highContrast;
+    final dividerColor = PremiumColors.divider(
+      isDark,
+      highContrast: highContrast,
+    );
 
     return Scaffold(
-      backgroundColor: isDark
-          ? (themeService.trueBlack ? Colors.black : PremiumColors.darkBg)
-          : PremiumColors.lightBg,
+      backgroundColor: PremiumColors.bg(isDark, trueBlack: trueBlack),
       appBar: AppBar(
-        title: const Text('Settings & Preferences'),
-        backgroundColor: isDark
-            ? (themeService.trueBlack ? Colors.black : PremiumColors.darkSurfacePrimary)
-            : PremiumColors.lightSurfacePrimary,
-        elevation: 0,
-        scrolledUnderElevation: 0,
+        title: const Text('Settings'),
+        backgroundColor: PremiumColors.chrome(isDark, trueBlack: trueBlack),
       ),
       body: SafeArea(
-        child: ListView(
+        bottom: false,
+        child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
-          padding: EdgeInsets.symmetric(
-            horizontal: isMobile ? 16 : 32,
-            vertical: 16,
+          padding: EdgeInsets.fromLTRB(
+            isMobile ? 16 : 28,
+            isMobile ? 16 : 24,
+            isMobile ? 16 : 28,
+            isMobile ? 84 : 32,
           ),
-          children: [
-            _buildSectionHeader('Appearance & Theme', Icons.palette_outlined, isDark),
-            _buildThemeSelectorCard(themeService, isDark),
-            const SizedBox(height: 12),
-            _buildSwitchTile(
-              title: 'True Black (OLED Mode)',
-              subtitle: 'Use absolute pure black backgrounds when dark mode is enabled',
-              icon: Icons.contrast_rounded,
-              value: themeService.trueBlack,
-              enabled: themeService.isDarkMode,
-              isDark: isDark,
-              onChanged: (val) => themeService.setTrueBlack(val),
-            ),
-
-            const SizedBox(height: 24),
-            _buildSectionHeader('Accessibility', Icons.accessibility_new_rounded, isDark),
-            _buildSwitchTile(
-              title: 'High Contrast Mode',
-              subtitle: 'Enhance card borders, dividers, and icon contrast for easier visibility',
-              icon: Icons.filter_b_and_w_rounded,
-              value: themeService.highContrast,
-              isDark: isDark,
-              onChanged: (val) => themeService.setHighContrast(val),
-            ),
-            const SizedBox(height: 8),
-            _buildTextScaleCard(themeService, isDark),
-            const SizedBox(height: 8),
-            _buildSwitchTile(
-              title: 'Reduce Motion',
-              subtitle: 'Minimize animations, screen transitions, and layout sliding effects',
-              icon: Icons.motion_photos_off_rounded,
-              value: themeService.reduceMotion,
-              isDark: isDark,
-              onChanged: (val) => themeService.setReduceMotion(val),
-            ),
-            if (isMobile) ...[
-              const SizedBox(height: 8),
-              _buildSwitchTile(
-                title: 'Haptic Feedback',
-                subtitle: 'Subtle vibration taps when selecting tools and toggles',
-                icon: Icons.vibration_rounded,
-                value: themeService.hapticFeedback,
-                isDark: isDark,
-                onChanged: (val) {
-                  HapticFeedback.lightImpact();
-                  themeService.setHapticFeedback(val);
-                },
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: PremiumSpacing.maxFormWidth,
               ),
-            ],
-
-            const SizedBox(height: 24),
-            _buildSectionHeader('PDF Viewer Defaults', Icons.menu_book_rounded, isDark),
-            _buildPageLayoutCard(themeService, isDark),
-            const SizedBox(height: 8),
-            _buildSwitchTile(
-              title: 'Default Night Mode in Viewer',
-              subtitle: 'Invert document content colors to reduce eye fatigue at night',
-              icon: Icons.nightlight_round,
-              value: themeService.defaultNightMode,
-              isDark: isDark,
-              onChanged: (val) => themeService.setDefaultNightMode(val),
-            ),
-
-            const SizedBox(height: 24),
-            _buildSectionHeader('System Integration', Icons.open_in_new_rounded, isDark),
-            _buildOpenerCard(context, isDark),
-
-            const SizedBox(height: 24),
-            _buildSectionHeader('History & Storage', Icons.storage_rounded, isDark),
-            _buildSwitchTile(
-              title: 'Record Recent Files',
-              subtitle: 'Automatically store opened PDF paths in local history for fast access',
-              icon: Icons.history_rounded,
-              value: themeService.recordRecentFiles,
-              isDark: isDark,
-              onChanged: (val) => themeService.setRecordRecentFiles(val),
-            ),
-            const SizedBox(height: 8),
-            _buildActionCard(
-              title: 'Clear Recent Files History',
-              subtitle: 'Remove all document shortcuts from recent history',
-              icon: Icons.delete_outline_rounded,
-              actionLabel: 'Clear History',
-              isDestructive: true,
-              isDark: isDark,
-              onTap: () => _confirmClearHistory(context, themeService),
-            ),
-            const SizedBox(height: 8),
-            _buildActionCard(
-              title: 'Clear Temporary App Cache',
-              subtitle: 'Remove temporary export files and scratch conversions',
-              icon: Icons.cleaning_services_rounded,
-              actionLabel: 'Clear Cache',
-              isDestructive: false,
-              isDark: isDark,
-              onTap: () => _handleClearCache(context, themeService),
-            ),
-
-            const SizedBox(height: 24),
-            _buildPrivacyCard(isDark),
-
-            const SizedBox(height: 24),
-            _buildSectionHeader('About OpenPDF Tools', Icons.info_outline_rounded, isDark),
-            _buildAboutCard(isDark),
-            const SizedBox(height: 24),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSectionHeader(String title, IconData icon, bool isDark) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12, left: 4),
-      child: Row(
-        children: [
-          Icon(icon, size: 18, color: PremiumColors.luxuryRed),
-          const SizedBox(width: 8),
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.2,
-              color: isDark ? Colors.white : Colors.black87,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildSectionLabel('Appearance', isDark),
+                  _buildGroupedCard(
+                    isDark: isDark,
+                    trueBlack: trueBlack,
+                    dividerColor: dividerColor,
+                    children: [
+                      _buildThemeSelectorRow(themeService, isDark, dividerColor),
+                      Divider(height: 1, indent: 56, color: dividerColor),
+                      _buildSwitchRow(
+                        title: 'True Black (OLED)',
+                        subtitle: 'Use pure black surfaces in dark appearance',
+                        icon: Icons.contrast_rounded,
+                        value: themeService.trueBlack,
+                        enabled: themeService.isDarkMode,
+                        isDark: isDark,
+                        onChanged: (val) => themeService.setTrueBlack(val),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  _buildSectionLabel('Accessibility', isDark),
+                  _buildGroupedCard(
+                    isDark: isDark,
+                    trueBlack: trueBlack,
+                    dividerColor: dividerColor,
+                    children: [
+                      _buildSwitchRow(
+                        title: 'High Contrast',
+                        subtitle: 'Strengthen hairline borders and dividers',
+                        icon: Icons.filter_b_and_w_rounded,
+                        value: themeService.highContrast,
+                        isDark: isDark,
+                        onChanged: (val) => themeService.setHighContrast(val),
+                      ),
+                      Divider(height: 1, indent: 56, color: dividerColor),
+                      _buildTextScaleRow(themeService, isDark, dividerColor),
+                      Divider(height: 1, indent: 56, color: dividerColor),
+                      _buildSwitchRow(
+                        title: 'Reduce Motion',
+                        subtitle: 'Minimize screen transitions and layout animations',
+                        icon: Icons.motion_photos_off_rounded,
+                        value: themeService.reduceMotion,
+                        isDark: isDark,
+                        onChanged: (val) => themeService.setReduceMotion(val),
+                      ),
+                      if (PlatformHelper.isMobile) ...[
+                        Divider(height: 1, indent: 56, color: dividerColor),
+                        _buildSwitchRow(
+                          title: 'Haptic Feedback',
+                          subtitle: 'Subtle tactile taps on controls',
+                          icon: Icons.vibration_rounded,
+                          value: themeService.hapticFeedback,
+                          isDark: isDark,
+                          onChanged: (val) {
+                            HapticFeedback.lightImpact();
+                            themeService.setHapticFeedback(val);
+                          },
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  _buildSectionLabel('PDF Viewer', isDark),
+                  _buildGroupedCard(
+                    isDark: isDark,
+                    trueBlack: trueBlack,
+                    dividerColor: dividerColor,
+                    children: [
+                      _buildPageLayoutRow(themeService, isDark, dividerColor),
+                      Divider(height: 1, indent: 56, color: dividerColor),
+                      _buildSwitchRow(
+                        title: 'Default Night Mode',
+                        subtitle: 'Invert PDF pages when opening documents',
+                        icon: Icons.nightlight_round,
+                        value: themeService.defaultNightMode,
+                        isDark: isDark,
+                        onChanged: (val) =>
+                            themeService.setDefaultNightMode(val),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  _buildSectionLabel('System Integration', isDark),
+                  _buildOpenerCard(
+                    context,
+                    isDark,
+                    trueBlack: trueBlack,
+                    dividerColor: dividerColor,
+                  ),
+                  const SizedBox(height: 24),
+                  _buildSectionLabel('History & Storage', isDark),
+                  _buildGroupedCard(
+                    isDark: isDark,
+                    trueBlack: trueBlack,
+                    dividerColor: dividerColor,
+                    children: [
+                      _buildSwitchRow(
+                        title: 'Record Recent Files',
+                        subtitle: 'Save recently opened PDF paths locally',
+                        icon: Icons.history_rounded,
+                        value: themeService.recordRecentFiles,
+                        isDark: isDark,
+                        onChanged: (val) =>
+                            themeService.setRecordRecentFiles(val),
+                      ),
+                      Divider(height: 1, indent: 56, color: dividerColor),
+                      _buildActionRow(
+                        title: 'Clear Recent History',
+                        subtitle: 'Remove all document shortcuts from history',
+                        icon: Icons.delete_outline_rounded,
+                        actionLabel: 'Clear',
+                        isDestructive: true,
+                        isDark: isDark,
+                        onTap: () => _confirmClearHistory(context, themeService),
+                      ),
+                      Divider(height: 1, indent: 56, color: dividerColor),
+                      _buildActionRow(
+                        title: 'Clear Temporary Cache',
+                        subtitle: 'Delete temporary export and scratch files',
+                        icon: Icons.cleaning_services_outlined,
+                        actionLabel: 'Clear',
+                        isDestructive: false,
+                        isDark: isDark,
+                        onTap: () => _handleClearCache(context, themeService),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  _buildSectionLabel('About', isDark),
+                  _buildGroupedCard(
+                    isDark: isDark,
+                    trueBlack: trueBlack,
+                    dividerColor: dividerColor,
+                    children: [
+                      _buildLinkRow(
+                        title: 'Native Downloads & Releases',
+                        subtitle: 'Android, iOS, macOS, Windows, Linux, and Web',
+                        icon: Icons.download_rounded,
+                        isDark: isDark,
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const DownloadsScreen(),
+                          ),
+                        ),
+                      ),
+                      Divider(height: 1, indent: 56, color: dividerColor),
+                      _buildLinkRow(
+                        title: 'GitHub Repository',
+                        subtitle: 'View source code and release notes',
+                        iconWidget: FaIcon(
+                          FontAwesomeIcons.github,
+                          size: 18,
+                          color: PremiumColors.textPrimary(isDark),
+                        ),
+                        isDark: isDark,
+                        onTap: _launchGitHub,
+                      ),
+                      Divider(height: 1, indent: 56, color: dividerColor),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 12,
+                          runSpacing: 4,
+                          children: [
+                            Text(
+                              AppConfig.appTitle,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                                color: PremiumColors.textPrimary(isDark),
+                              ),
+                            ),
+                            Text(
+                              'v${AppConfig.appVersion}  \u00b7  AHS Mobile Labs',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontFeatures: PremiumTypography.tabular,
+                                color: PremiumColors.textTertiary(isDark),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildThemeSelectorCard(theme_service.ThemeService themeService, bool isDark) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: isDark ? PremiumColors.darkSurfacePrimary : PremiumColors.lightSurfacePrimary,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isDark ? PremiumColors.darkDivider : PremiumColors.lightDivider,
+  Widget _buildSectionLabel(String title, bool isDark) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 8),
+      child: Text(
+        title,
+        style: PremiumTypography.labelMedium.copyWith(
+          color: PremiumColors.textSecondary(isDark),
         ),
       ),
+    );
+  }
+
+  Widget _buildGroupedCard({
+    required bool isDark,
+    required bool trueBlack,
+    required Color dividerColor,
+    required List<Widget> children,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: PremiumColors.surface(isDark, trueBlack: trueBlack),
+        borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
+        border: Border.all(color: dividerColor),
+        boxShadow: PremiumShadows.subtleCard(isDark),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    );
+  }
+
+  Widget _buildThemeSelectorRow(
+    theme_service.ThemeService themeService,
+    bool isDark,
+    Color dividerColor,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -267,104 +384,119 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'Theme Mode',
             style: TextStyle(
               fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: isDark ? Colors.white : Colors.black87,
+              fontWeight: FontWeight.w500,
+              color: PremiumColors.textPrimary(isDark),
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Select your preferred color theme across the application',
-            style: TextStyle(
-              fontSize: 12,
-              color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: PremiumColors.surfaceSecondary(isDark),
+              borderRadius: BorderRadius.circular(PremiumSpacing.radiusMd),
             ),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              _buildThemeOption(
-                label: 'System',
-                icon: Icons.brightness_auto_rounded,
-                selected: themeService.themeMode == theme_service.ThemeMode.system,
-                isDark: isDark,
-                onTap: () => themeService.setThemeMode(theme_service.ThemeMode.system),
-              ),
-              const SizedBox(width: 10),
-              _buildThemeOption(
-                label: 'Light',
-                icon: Icons.light_mode_rounded,
-                selected: themeService.themeMode == theme_service.ThemeMode.light,
-                isDark: isDark,
-                onTap: () => themeService.setThemeMode(theme_service.ThemeMode.light),
-              ),
-              const SizedBox(width: 10),
-              _buildThemeOption(
-                label: 'Dark',
-                icon: Icons.dark_mode_rounded,
-                selected: themeService.themeMode == theme_service.ThemeMode.dark,
-                isDark: isDark,
-                onTap: () => themeService.setThemeMode(theme_service.ThemeMode.dark),
-              ),
-            ],
+            child: Row(
+              children: [
+                _buildSegmentedOption(
+                  label: 'System',
+                  icon: Icons.brightness_auto_rounded,
+                  selected:
+                      themeService.themeMode == theme_service.ThemeMode.system,
+                  isDark: isDark,
+                  dividerColor: dividerColor,
+                  onTap: () =>
+                      themeService.setThemeMode(theme_service.ThemeMode.system),
+                ),
+                _buildSegmentedOption(
+                  label: 'Light',
+                  icon: Icons.light_mode_rounded,
+                  selected:
+                      themeService.themeMode == theme_service.ThemeMode.light,
+                  isDark: isDark,
+                  dividerColor: dividerColor,
+                  onTap: () =>
+                      themeService.setThemeMode(theme_service.ThemeMode.light),
+                ),
+                _buildSegmentedOption(
+                  label: 'Dark',
+                  icon: Icons.dark_mode_rounded,
+                  selected:
+                      themeService.themeMode == theme_service.ThemeMode.dark,
+                  isDark: isDark,
+                  dividerColor: dividerColor,
+                  onTap: () =>
+                      themeService.setThemeMode(theme_service.ThemeMode.dark),
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildThemeOption({
+  Widget _buildSegmentedOption({
     required String label,
-    required IconData icon,
+    IconData? icon,
     required bool selected,
     required bool isDark,
+    required Color dividerColor,
     required VoidCallback onTap,
   }) {
     return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            color: selected
-                ? PremiumColors.luxuryRed.withValues(alpha: 0.12)
-                : (isDark ? Colors.white.withValues(alpha: 0.04) : Colors.black.withValues(alpha: 0.03)),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
+          child: AnimatedContainer(
+            duration: PremiumMotion.quick,
+            curve: PremiumMotion.curve,
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+            decoration: BoxDecoration(
               color: selected
-                  ? PremiumColors.luxuryRed
-                  : (isDark ? Colors.transparent : Colors.grey.shade200),
-              width: selected ? 1.5 : 1.0,
+                  ? PremiumColors.surface(isDark)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
+              border: selected ? Border.all(color: dividerColor) : null,
             ),
-          ),
-          child: Column(
-            children: [
-              Icon(
-                icon,
-                size: 20,
-                color: selected
-                    ? PremiumColors.luxuryRed
-                    : (isDark ? Colors.grey.shade300 : Colors.grey.shade700),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected
-                      ? PremiumColors.luxuryRed
-                      : (isDark ? Colors.grey.shade300 : Colors.grey.shade700),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (icon != null) ...[
+                  Icon(
+                    icon,
+                    size: 15,
+                    color: selected
+                        ? PremiumColors.textPrimary(isDark)
+                        : PremiumColors.textSecondary(isDark),
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                      fontFeatures: PremiumTypography.tabular,
+                      color: selected
+                          ? PremiumColors.textPrimary(isDark)
+                          : PremiumColors.textSecondary(isDark),
+                    ),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildSwitchTile({
+  Widget _buildSwitchRow({
     required String title,
     required String subtitle,
     required IconData icon,
@@ -373,32 +505,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required ValueChanged<bool> onChanged,
     bool enabled = true,
   }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: isDark ? PremiumColors.darkSurfacePrimary : PremiumColors.lightSurfacePrimary,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isDark ? PremiumColors.darkDivider : PremiumColors.lightDivider,
-        ),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
+            width: 32,
+            height: 32,
             decoration: BoxDecoration(
-              color: isDark ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.04),
-              borderRadius: BorderRadius.circular(10),
+              color: PremiumColors.surfaceSecondary(isDark),
+              borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
             ),
             child: Icon(
               icon,
-              size: 20,
+              size: 17,
               color: enabled
-                  ? (isDark ? Colors.white : Colors.black87)
-                  : Colors.grey.shade400,
+                  ? PremiumColors.textPrimary(isDark)
+                  : PremiumColors.textTertiary(isDark),
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -406,19 +532,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
                     color: enabled
-                        ? (isDark ? Colors.white : Colors.black87)
-                        : Colors.grey.shade400,
+                        ? PremiumColors.textPrimary(isDark)
+                        : PremiumColors.textTertiary(isDark),
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
                   style: TextStyle(
-                    fontSize: 11,
-                    color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                    fontSize: 12,
+                    color: PremiumColors.textSecondary(isDark),
                   ),
                 ),
               ],
@@ -427,55 +553,56 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Switch.adaptive(
             value: value,
             onChanged: enabled ? onChanged : null,
-            activeTrackColor: PremiumColors.luxuryRed,
+            activeTrackColor: PremiumColors.brandRed,
           ),
         ],
       ),
     );
   }
 
-  Widget _buildTextScaleCard(theme_service.ThemeService themeService, bool isDark) {
-    return Container(
+  Widget _buildTextScaleRow(
+    theme_service.ThemeService themeService,
+    bool isDark,
+    Color dividerColor,
+  ) {
+    return Padding(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: isDark ? PremiumColors.darkSurfacePrimary : PremiumColors.lightSurfacePrimary,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isDark ? PremiumColors.darkDivider : PremiumColors.lightDivider,
-        ),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(8),
+                width: 32,
+                height: 32,
                 decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.04),
-                  borderRadius: BorderRadius.circular(10),
+                  color: PremiumColors.surfaceSecondary(isDark),
+                  borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
                 ),
-                child: Icon(Icons.format_size_rounded, size: 20, color: isDark ? Colors.white : Colors.black87),
+                child: Icon(
+                  Icons.format_size_rounded,
+                  size: 17,
+                  color: PremiumColors.textPrimary(isDark),
+                ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Text Scaling & Readability',
+                      'Text Size',
                       style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                        color: isDark ? Colors.white : Colors.black87,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: PremiumColors.textPrimary(isDark),
                       ),
                     ),
-                    const SizedBox(height: 2),
                     Text(
-                      'Scale application typography for enhanced readability',
+                      'Adjust interface typography scale',
                       style: TextStyle(
-                        fontSize: 11,
-                        color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                        fontSize: 12,
+                        color: PremiumColors.textSecondary(isDark),
                       ),
                     ),
                   ],
@@ -483,122 +610,88 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              _buildScaleOption(
-                label: 'Default (100%)',
-                scale: 1.0,
-                selected: (themeService.textScaleFactor - 1.0).abs() < 0.05,
-                isDark: isDark,
-                onTap: () => themeService.setTextScaleFactor(1.0),
-              ),
-              const SizedBox(width: 8),
-              _buildScaleOption(
-                label: 'Large (115%)',
-                scale: 1.15,
-                selected: (themeService.textScaleFactor - 1.15).abs() < 0.05,
-                isDark: isDark,
-                onTap: () => themeService.setTextScaleFactor(1.15),
-              ),
-              const SizedBox(width: 8),
-              _buildScaleOption(
-                label: 'XL (130%)',
-                scale: 1.30,
-                selected: (themeService.textScaleFactor - 1.30).abs() < 0.05,
-                isDark: isDark,
-                onTap: () => themeService.setTextScaleFactor(1.30),
-              ),
-            ],
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: PremiumColors.surfaceSecondary(isDark),
+              borderRadius: BorderRadius.circular(PremiumSpacing.radiusMd),
+            ),
+            child: Row(
+              children: [
+                _buildSegmentedOption(
+                  label: '100%',
+                  selected: (themeService.textScaleFactor - 1.0).abs() < 0.05,
+                  isDark: isDark,
+                  dividerColor: dividerColor,
+                  onTap: () => themeService.setTextScaleFactor(1.0),
+                ),
+                _buildSegmentedOption(
+                  label: '115%',
+                  selected: (themeService.textScaleFactor - 1.15).abs() < 0.05,
+                  isDark: isDark,
+                  dividerColor: dividerColor,
+                  onTap: () => themeService.setTextScaleFactor(1.15),
+                ),
+                _buildSegmentedOption(
+                  label: '130%',
+                  selected: (themeService.textScaleFactor - 1.30).abs() < 0.05,
+                  isDark: isDark,
+                  dividerColor: dividerColor,
+                  onTap: () => themeService.setTextScaleFactor(1.30),
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildScaleOption({
-    required String label,
-    required double scale,
-    required bool selected,
-    required bool isDark,
-    required VoidCallback onTap,
-  }) {
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            color: selected
-                ? PremiumColors.luxuryRed.withValues(alpha: 0.12)
-                : (isDark ? Colors.white.withValues(alpha: 0.04) : Colors.black.withValues(alpha: 0.03)),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: selected ? PremiumColors.luxuryRed : Colors.transparent,
-              width: selected ? 1.5 : 1.0,
-            ),
-          ),
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected
-                    ? PremiumColors.luxuryRed
-                    : (isDark ? Colors.grey.shade300 : Colors.grey.shade700),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPageLayoutCard(theme_service.ThemeService themeService, bool isDark) {
+  Widget _buildPageLayoutRow(
+    theme_service.ThemeService themeService,
+    bool isDark,
+    Color dividerColor,
+  ) {
     final isFitPage = themeService.defaultPageLayout == 'single';
-    return Container(
+    return Padding(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: isDark ? PremiumColors.darkSurfacePrimary : PremiumColors.lightSurfacePrimary,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isDark ? PremiumColors.darkDivider : PremiumColors.lightDivider,
-        ),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(8),
+                width: 32,
+                height: 32,
                 decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.04),
-                  borderRadius: BorderRadius.circular(10),
+                  color: PremiumColors.surfaceSecondary(isDark),
+                  borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
                 ),
-                child: Icon(Icons.auto_stories_rounded, size: 20, color: isDark ? Colors.white : Colors.black87),
+                child: Icon(
+                  Icons.auto_stories_rounded,
+                  size: 17,
+                  color: PremiumColors.textPrimary(isDark),
+                ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Default PDF View Mode',
+                      'Default View Mode',
                       style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                        color: isDark ? Colors.white : Colors.black87,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: PremiumColors.textPrimary(isDark),
                       ),
                     ),
-                    const SizedBox(height: 2),
                     Text(
-                      'Choose how documents are displayed when initially opened',
+                      'How pages are laid out when a PDF opens',
                       style: TextStyle(
-                        fontSize: 11,
-                        color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                        fontSize: 12,
+                        color: PremiumColors.textSecondary(isDark),
                       ),
                     ),
                   ],
@@ -606,42 +699,52 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              _buildScaleOption(
-                label: 'Fit Page (Single)',
-                scale: 1.0,
-                selected: isFitPage,
-                isDark: isDark,
-                onTap: () => themeService.setDefaultPageLayout('single'),
-              ),
-              const SizedBox(width: 10),
-              _buildScaleOption(
-                label: 'Continuous Scroll',
-                scale: 1.0,
-                selected: !isFitPage,
-                isDark: isDark,
-                onTap: () => themeService.setDefaultPageLayout('continuous'),
-              ),
-            ],
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: PremiumColors.surfaceSecondary(isDark),
+              borderRadius: BorderRadius.circular(PremiumSpacing.radiusMd),
+            ),
+            child: Row(
+              children: [
+                _buildSegmentedOption(
+                  label: 'Fit Page',
+                  selected: isFitPage,
+                  isDark: isDark,
+                  dividerColor: dividerColor,
+                  onTap: () => themeService.setDefaultPageLayout('single'),
+                ),
+                _buildSegmentedOption(
+                  label: 'Continuous',
+                  selected: !isFitPage,
+                  isDark: isDark,
+                  dividerColor: dividerColor,
+                  onTap: () => themeService.setDefaultPageLayout('continuous'),
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildOpenerCard(BuildContext context, bool isDark) {
+  Widget _buildOpenerCard(
+    BuildContext context,
+    bool isDark, {
+    required bool trueBlack,
+    required Color dividerColor,
+  }) {
     final info = _pdfOpenerService.getPlatformOpenerDetails();
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? PremiumColors.darkSurfacePrimary : PremiumColors.lightSurfacePrimary,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isDark ? PremiumColors.darkDivider : PremiumColors.lightDivider,
-        ),
+        color: PremiumColors.surface(isDark, trueBlack: trueBlack),
+        borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
+        border: Border.all(color: dividerColor),
+        boxShadow: PremiumShadows.subtleCard(isDark),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -649,12 +752,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(8),
+                width: 34,
+                height: 34,
                 decoration: BoxDecoration(
-                  color: PremiumColors.brandRed.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
+                  color: PremiumColors.brandRed.withValues(
+                    alpha: isDark ? 0.18 : 0.10,
+                  ),
+                  borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
                 ),
-                child: const Icon(Icons.picture_as_pdf_rounded, size: 20, color: PremiumColors.brandRed),
+                child: Icon(
+                  Icons.picture_as_pdf_rounded,
+                  size: 18,
+                  color: isDark
+                      ? PremiumColors.brandRedDarkMode
+                      : PremiumColors.brandRed,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -663,27 +775,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   children: [
                     Row(
                       children: [
-                        Text(
-                          'Open with OpenPDF Tools',
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: isDark ? Colors.white : Colors.black87,
+                        Expanded(
+                          child: Text(
+                            'Default PDF Opener',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: PremiumColors.textPrimary(isDark),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: Colors.green.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
+                        Flexible(
                           child: Text(
                             info.platformName,
-                            style: const TextStyle(
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.green,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: PremiumColors.semanticSuccess(isDark),
                             ),
                           ),
                         ),
@@ -693,8 +806,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     Text(
                       info.status,
                       style: TextStyle(
-                        fontSize: 11,
-                        color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                        fontSize: 12,
+                        color: PremiumColors.textSecondary(isDark),
                       ),
                     ),
                   ],
@@ -705,37 +818,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 12),
           Text(
             info.instructions,
-            style: TextStyle(
-              fontSize: 11.5,
-              height: 1.35,
-              color: isDark ? Colors.grey.shade300 : Colors.grey.shade700,
+            style: PremiumTypography.bodySmall.copyWith(
+              color: PremiumColors.textSecondary(isDark),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           SizedBox(
             width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: _isRegisteringOpener ? null : () => _handleRegisterOpener(context),
+            child: OutlinedButton.icon(
+              onPressed: _isRegisteringOpener
+                  ? null
+                  : () => _handleRegisterOpener(context),
               icon: _isRegisteringOpener
                   ? const SizedBox(
                       width: 14,
                       height: 14,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.link_rounded, size: 16),
               label: Text(
                 _isRegisteringOpener
                     ? 'Configuring...'
-                    : 'Set as Default PDF Opener (${info.platformName})',
+                    : 'Set as Default PDF Opener',
               ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: PremiumColors.luxuryRed,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 11),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
             ),
           ),
         ],
@@ -743,7 +849,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildActionCard({
+  Widget _buildActionRow({
     required String title,
     required String subtitle,
     required IconData icon,
@@ -752,32 +858,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required bool isDark,
     required VoidCallback onTap,
   }) {
-    return Container(
+    final actionColor = isDestructive
+        ? PremiumColors.semanticError(isDark)
+        : (isDark ? PremiumColors.brandRedDarkMode : PremiumColors.brandRed);
+
+    return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: isDark ? PremiumColors.darkSurfacePrimary : PremiumColors.lightSurfacePrimary,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isDark ? PremiumColors.darkDivider : PremiumColors.lightDivider,
-        ),
-      ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
+            width: 32,
+            height: 32,
             decoration: BoxDecoration(
-              color: isDestructive
-                  ? Colors.red.withValues(alpha: 0.1)
-                  : (isDark ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.04)),
-              borderRadius: BorderRadius.circular(10),
+              color: PremiumColors.surfaceSecondary(isDark),
+              borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
             ),
             child: Icon(
               icon,
-              size: 20,
-              color: isDestructive ? Colors.red : (isDark ? Colors.white : Colors.black87),
+              size: 17,
+              color: isDestructive
+                  ? actionColor
+                  : PremiumColors.textPrimary(isDark),
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -785,183 +889,156 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: isDark ? Colors.white : Colors.black87,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: PremiumColors.textPrimary(isDark),
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
                   style: TextStyle(
-                    fontSize: 11,
-                    color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                    fontSize: 12,
+                    color: PremiumColors.textSecondary(isDark),
                   ),
                 ),
               ],
             ),
           ),
-          OutlinedButton(
+          TextButton(
             onPressed: onTap,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: isDestructive ? Colors.red : (isDark ? Colors.white : Colors.black87),
-              side: BorderSide(
-                color: isDestructive ? Colors.red.withValues(alpha: 0.5) : (isDark ? Colors.white24 : Colors.black26),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            style: TextButton.styleFrom(
+              foregroundColor: actionColor,
+              minimumSize: const Size(0, 36),
             ),
-            child: Text(actionLabel, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+            child: Text(actionLabel),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildPrivacyCard(bool isDark) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.green.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.green.withValues(alpha: 0.25)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.shield_rounded, size: 22, color: Colors.green),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  '100% Offline & Private',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.green,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Your PDF documents never leave your device. All rendering, compression, conversions, and cryptographic signatures are executed completely on-device without any cloud processing.',
-                  style: TextStyle(
-                    fontSize: 11,
-                    height: 1.35,
-                    color: isDark ? Colors.grey.shade300 : Colors.grey.shade800,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAboutCard(bool isDark) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: isDark ? PremiumColors.darkSurfacePrimary : PremiumColors.lightSurfacePrimary,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isDark ? PremiumColors.darkDivider : PremiumColors.lightDivider,
-        ),
-      ),
-      child: Column(
-        children: [
-          Row(
+  Widget _buildLinkRow({
+    required String title,
+    required String subtitle,
+    IconData? icon,
+    Widget? iconWidget,
+    required bool isDark,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
             children: [
-              SizedBox(
-                height: 38,
-                width: 38,
-                child: Image.asset('asset/app_img/OpenPDF Tools.png', fit: BoxFit.contain),
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: PremiumColors.surfaceSecondary(isDark),
+                  borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
+                ),
+                child: Center(
+                  child: iconWidget ??
+                      Icon(
+                        icon,
+                        size: 17,
+                        color: PremiumColors.textPrimary(isDark),
+                      ),
+                ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      AppConfig.appTitle,
+                      title,
                       style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: isDark ? Colors.white : Colors.black87,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: PremiumColors.textPrimary(isDark),
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Version ${AppConfig.appVersion} \u2022 Open-Source PDF Suite',
+                      subtitle,
                       style: TextStyle(
-                        fontSize: 11,
-                        color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                        fontSize: 12,
+                        color: PremiumColors.textSecondary(isDark),
                       ),
                     ),
                   ],
                 ),
               ),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: PremiumColors.textTertiary(isDark),
+              ),
             ],
           ),
-          const SizedBox(height: 14),
-          const Divider(height: 1),
-          const SizedBox(height: 12),
-          InkWell(
-            onTap: _launchGitHub,
-            borderRadius: BorderRadius.circular(8),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                children: [
-                  const FaIcon(FontAwesomeIcons.github, size: 16),
-                  const SizedBox(width: 10),
-                  const Text('GitHub Repository', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                  const Spacer(),
-                  const Icon(Icons.arrow_forward_ios_rounded, size: 12, color: Colors.grey),
-                ],
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  void _confirmClearHistory(BuildContext context, theme_service.ThemeService themeService) {
-    showDialog(
+  Future<void> _confirmClearHistory(
+    BuildContext context,
+    theme_service.ThemeService themeService,
+  ) async {
+    final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Clear Recent History?'),
-        content: const Text('This will remove all document shortcuts from your recent files history.'),
+        title: const Text('Clear Recent History'),
+        content: const Text(
+          'This removes all recent file entries. Your PDF files on disk will not be deleted.',
+        ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
+            onPressed: () => Navigator.of(ctx).pop(false),
             child: const Text('Cancel'),
           ),
           TextButton(
-            onPressed: () async {
-              await themeService.clearRecentHistory();
-              if (ctx.mounted) Navigator.of(ctx).pop();
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Recent files history cleared')),
-                );
-              }
-            },
-            child: const Text('Clear', style: TextStyle(color: Colors.red)),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: TextButton.styleFrom(
+              foregroundColor: PremiumColors.semanticError(
+                Theme.of(ctx).brightness == Brightness.dark,
+              ),
+            ),
+            child: const Text('Clear'),
           ),
         ],
       ),
     );
+
+    if (confirmed == true) {
+      await themeService.clearRecentHistory();
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Recent file history cleared')),
+        );
+      }
+    }
   }
 
-  void _handleClearCache(BuildContext context, theme_service.ThemeService themeService) async {
-    final deleted = await themeService.clearAppCache();
+  Future<void> _handleClearCache(
+    BuildContext context,
+    theme_service.ThemeService themeService,
+  ) async {
+    final deletedCount = await themeService.clearAppCache();
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Cleared $deleted temporary cache files')),
+        SnackBar(
+          content: Text(
+            deletedCount > 0
+                ? 'Cleared $deletedCount temporary file(s)'
+                : 'Temporary cache is already clean',
+          ),
+        ),
       );
     }
   }

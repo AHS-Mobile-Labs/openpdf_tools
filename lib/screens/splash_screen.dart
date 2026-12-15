@@ -1,105 +1,85 @@
 import 'package:flutter/material.dart';
+import '../config/app_config.dart';
+import '../config/premium_theme.dart';
 
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
+
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final screenHeight = MediaQuery.of(context).size.height;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = PremiumColors.bg(isDark);
+    final surfaceColor = PremiumColors.surface(isDark);
+    final dividerColor = PremiumColors.divider(isDark);
+    final primaryText = PremiumColors.textPrimary(isDark);
+    final secondaryText = PremiumColors.textSecondary(isDark);
+    final tertiaryText = PremiumColors.textTertiary(isDark);
+
     return Scaffold(
-      body: Container(
-        width: screenWidth,
-        height: screenHeight,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [const Color(0xFFC6302C), const Color(0xFF9A0000)],
-          ),
-        ),
-        child: Center(
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                SizedBox(
-                  width: 150,
-                  height: 150,
-                  child: Image.asset(
-                    'asset/app_img/OpenPDF Tools.png',
-                    fit: BoxFit.contain,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                const Text(
-                  'OpenPDF Tools',
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                    letterSpacing: 1.2,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Professional PDF Management',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.white70,
-                    fontWeight: FontWeight.w500,
-                    letterSpacing: 0.5,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 48),
-                const Text(
-                  '© 2026 AHS Mobile Labs',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.5),
-                      width: 1.5,
+      backgroundColor: bgColor,
+      body: SafeArea(
+        child: Column(
+          children: [
+            const Spacer(),
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 88,
+                      height: 88,
+                      decoration: BoxDecoration(
+                        color: surfaceColor,
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(color: dividerColor, width: 1),
+                        boxShadow: PremiumShadows.subtleCard(isDark),
+                      ),
+                      padding: const EdgeInsets.all(14),
+                      child: Image.asset(
+                        'asset/app_img/OpenPDF Tools.png',
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) => const Icon(
+                          Icons.picture_as_pdf_rounded,
+                          color: PremiumColors.brandRed,
+                          size: 40,
+                        ),
+                      ),
                     ),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Text(
-                    '✓ Open Source',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.3,
+                    const SizedBox(height: 20),
+                    Text(
+                      AppConfig.appTitle,
+                      style: PremiumTypography.displaySmall.copyWith(
+                        color: primaryText,
+                      ),
+                      textAlign: TextAlign.center,
                     ),
-                  ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Offline PDF workspace',
+                      style: PremiumTypography.bodyMedium.copyWith(
+                        color: secondaryText,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 24),
-                const Text(
-                  'Version 1.0.0',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Colors.white54,
-                    fontStyle: FontStyle.italic,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ],
+              ),
             ),
-          ),
+            const Spacer(),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 24),
+              child: Text(
+                'v${AppConfig.appVersion}  \u00b7  Open Source  \u00b7  AHS Mobile Labs',
+                style: PremiumTypography.labelSmall.copyWith(
+                  color: tertiaryText,
+                  fontFeatures: PremiumTypography.tabular,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
         ),
       ),
     );

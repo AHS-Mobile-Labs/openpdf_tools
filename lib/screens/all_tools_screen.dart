@@ -50,13 +50,20 @@ class _AllToolsScreenState extends State<AllToolsScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final width = MediaQuery.of(context).size.width;
+    final isMobile = width < 600;
+    final dividerColor = PremiumColors.divider(isDark);
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
 
-    int columns = 4;
-    if (width < 600) {
+    int columns = 3;
+    if (width < 420) {
+      columns = 1;
+    } else if (width < 700) {
       columns = 2;
-    } else if (width < 960) {
-      columns = 3;
+    } else if (width >= 1040) {
+      columns = 4;
     }
+
+    final cardHeight = (146 * textScale.clamp(1.0, 1.35)).toDouble();
 
     final tools = ToolItem.allTools.where((tool) {
       if (_selectedCategory != ToolCategory.all &&
@@ -72,193 +79,193 @@ class _AllToolsScreenState extends State<AllToolsScreen> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: isDark
-          ? PremiumColors.darkBg
-          : PremiumColors.lightBg,
+      backgroundColor: PremiumColors.bg(isDark),
+      appBar: Navigator.canPop(context)
+          ? AppBar(title: const Text('All Tools'))
+          : null,
       body: SafeArea(
+        bottom: false,
         child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(
-            horizontal: width < 600 ? 16 : 24,
-            vertical: 20,
+          physics: const BouncingScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            isMobile ? 16 : 28,
+            isMobile ? 16 : 24,
+            isMobile ? 16 : 28,
+            isMobile ? 84 : 28,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'All Tools',
-                style: TextStyle(
-                  fontSize: width < 600 ? 20 : 24,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.4,
-                  color: isDark ? Colors.white : const Color(0xFF1E1E1E),
-                ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: PremiumSpacing.maxContentWidth,
               ),
-              const SizedBox(height: 4),
-              Text(
-                'Explore all offline PDF workflows, editing, and conversion features',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: isDark
-                      ? Colors.grey.shade400
-                      : Colors.grey.shade600,
-                ),
-              ),
-              const SizedBox(height: 16),
-              // Search input
-              Container(
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? PremiumColors.darkSurfacePrimary
-                      : PremiumColors.lightSurfacePrimary,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: isDark
-                        ? PremiumColors.darkDivider
-                        : PremiumColors.lightDivider,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'All Tools',
+                    style: (isMobile
+                            ? PremiumTypography.displaySmall
+                            : PremiumTypography.displayMedium)
+                        .copyWith(color: PremiumColors.textPrimary(isDark)),
                   ),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.search_rounded,
-                      size: 20,
-                      color: PremiumColors.brandRed,
+                  const SizedBox(height: 4),
+                  Text(
+                    'View, edit, convert, sign, and repair PDF documents locally',
+                    style: PremiumTypography.bodyMedium.copyWith(
+                      color: PremiumColors.textSecondary(isDark),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextField(
-                        controller: _searchController,
-                        decoration: const InputDecoration(
-                          hintText: 'Filter tools by name, action, or format...',
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          contentPadding: EdgeInsets.symmetric(vertical: 12),
-                          filled: false,
-                        ),
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: PremiumColors.surface(isDark),
+                      borderRadius: BorderRadius.circular(
+                        PremiumSpacing.radiusMd,
                       ),
+                      border: Border.all(color: dividerColor),
                     ),
-                    if (_searchController.text.isNotEmpty)
-                      IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 18),
-                        onPressed: () => _searchController.clear(),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              // Category filter chips
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: ToolCategory.values.map((cat) {
-                    final isSelected = _selectedCategory == cat;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: FilterChip(
-                        selected: isSelected,
-                        label: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              cat.icon,
-                              size: 14,
-                              color: isSelected
-                                  ? Colors.white
-                                  : (isDark
-                                      ? Colors.grey.shade400
-                                      : Colors.grey.shade700),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(cat.label),
-                          ],
-                        ),
-                        onSelected: (_) {
-                          setState(() => _selectedCategory = cat);
-                        },
-                        backgroundColor: isDark
-                            ? PremiumColors.darkSurfacePrimary
-                            : PremiumColors.lightSurfacePrimary,
-                        selectedColor: PremiumColors.brandRed,
-                        labelStyle: TextStyle(
-                          fontSize: 12,
-                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                          color: isSelected
-                              ? Colors.white
-                              : (isDark
-                                  ? Colors.grey.shade300
-                                  : Colors.grey.shade800),
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                          side: BorderSide(
-                            color: isSelected
-                                ? Colors.transparent
-                                : (isDark
-                                    ? PremiumColors.darkDivider
-                                    : PremiumColors.lightDivider),
-                          ),
-                        ),
-                        showCheckmark: false,
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
-              const SizedBox(height: 20),
-              if (tools.isEmpty)
-                Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 60),
-                    child: Column(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
                       children: [
                         Icon(
-                          Icons.search_off_rounded,
-                          size: 48,
-                          color: isDark ? Colors.grey.shade600 : Colors.grey.shade400,
+                          Icons.search_rounded,
+                          size: 18,
+                          color: PremiumColors.textTertiary(isDark),
                         ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'No tools found matching "${_searchController.text}"',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: isDark ? Colors.grey.shade300 : Colors.grey.shade700,
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: TextField(
+                            controller: _searchController,
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: PremiumColors.textPrimary(isDark),
+                            ),
+                            decoration: InputDecoration(
+                              hintText: 'Search tools',
+                              hintStyle: TextStyle(
+                                color: PremiumColors.textTertiary(isDark),
+                              ),
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              contentPadding: EdgeInsets.zero,
+                              filled: false,
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Try searching for another keyword or switch category',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: isDark ? Colors.grey.shade500 : Colors.grey.shade500,
+                        if (_searchController.text.isNotEmpty)
+                          IconButton(
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(
+                              minWidth: 32,
+                              minHeight: 32,
+                            ),
+                            icon: Icon(
+                              Icons.close_rounded,
+                              size: 17,
+                              color: PremiumColors.textTertiary(isDark),
+                            ),
+                            onPressed: () => _searchController.clear(),
                           ),
-                        ),
                       ],
                     ),
                   ),
-                )
-              else
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: tools.length,
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: columns,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    childAspectRatio: width < 600 ? 1.05 : 1.35,
+                  const SizedBox(height: 12),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: ToolCategory.values.map((cat) {
+                        final isSelected = _selectedCategory == cat;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: FilterChip(
+                            selected: isSelected,
+                            label: Text(cat.label),
+                            onSelected: (_) {
+                              setState(() => _selectedCategory = cat);
+                            },
+                            backgroundColor: PremiumColors.surface(isDark),
+                            selectedColor: PremiumColors.brandRed,
+                            labelStyle: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
+                              color: isSelected
+                                  ? Colors.white
+                                  : PremiumColors.textPrimary(isDark),
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                PremiumSpacing.radiusCircle,
+                              ),
+                              side: BorderSide(
+                                color: isSelected
+                                    ? Colors.transparent
+                                    : dividerColor,
+                              ),
+                            ),
+                            showCheckmark: false,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
                   ),
-                  itemBuilder: (context, index) {
-                    final tool = tools[index];
-                    return ToolCard(
-                      tool: tool,
-                      onTap: () => _handleToolSelected(tool),
-                    );
-                  },
-                ),
-            ],
+                  const SizedBox(height: 20),
+                  if (tools.isEmpty)
+                    Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 64),
+                        child: Column(
+                          children: [
+                            Icon(
+                              Icons.search_off_rounded,
+                              size: 40,
+                              color: PremiumColors.textTertiary(isDark),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'No tools match "${_searchController.text}"',
+                              style: PremiumTypography.headlineSmall.copyWith(
+                                color: PremiumColors.textPrimary(isDark),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Try another keyword or clear the category filter',
+                              style: PremiumTypography.bodySmall.copyWith(
+                                color: PremiumColors.textSecondary(isDark),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  else
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: tools.length,
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: columns,
+                        mainAxisSpacing: 12,
+                        crossAxisSpacing: 12,
+                        mainAxisExtent: cardHeight,
+                      ),
+                      itemBuilder: (context, index) {
+                        final tool = tools[index];
+                        return ToolCard(
+                          tool: tool,
+                          onTap: () => _handleToolSelected(tool),
+                        );
+                      },
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

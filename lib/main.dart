@@ -1,11 +1,10 @@
 import 'dart:io' show File;
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 import 'package:provider/provider.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'dart:async';
 import 'screens/splash_screen.dart';
 import 'screens/pdf_viewer_screen.dart';
@@ -36,6 +35,7 @@ import 'services/file_history_service.dart';
 import 'services/theme_service.dart' as theme_service;
 
 const String _appTitle = AppConfig.appTitle;
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   debugPrint('[main] Flutter binding initialized, starting app initialization');
@@ -83,6 +83,7 @@ class _OpenPDFToolsAppState extends State<OpenPDFToolsApp> {
   StreamSubscription<List<SharedMediaFile>>? _intentSub;
   late PDFOpenerService _pdfOpenerService;
   bool _pdfOpenerServiceInitialized = false;
+
   @override
   void initState() {
     super.initState();
@@ -105,17 +106,6 @@ class _OpenPDFToolsAppState extends State<OpenPDFToolsApp> {
   Future<void> _initializePlatformServices() async {
     try {
       debugPrint('[_OpenPDFToolsAppState] Initializing platform services');
-      if (PlatformHelper.isDesktop) {
-        try {
-          debugPrint(
-            '[_OpenPDFToolsAppState] Skipping desktop initialization to avoid native callback crashes',
-          );
-        } catch (e) {
-          debugPrint(
-            '[_OpenPDFToolsAppState] Error in desktop initialization: $e',
-          );
-        }
-      }
       if (!kIsWeb && (PlatformHelper.isIOS || PlatformHelper.isAndroid)) {
         try {
           debugPrint(
@@ -197,10 +187,14 @@ class _OpenPDFToolsAppState extends State<OpenPDFToolsApp> {
           navigatorKey: _navigatorKey,
           title: _appTitle,
           debugShowCheckedModeBanner: false,
-          theme: createLightTheme(highContrast: themeService.highContrast),
+          theme: createLightTheme(
+            highContrast: themeService.highContrast,
+            reduceMotion: themeService.reduceMotion,
+          ),
           darkTheme: createDarkTheme(
             trueBlack: themeService.trueBlack,
             highContrast: themeService.highContrast,
+            reduceMotion: themeService.reduceMotion,
           ),
           themeMode: _convertThemeMode(themeService),
           builder: (context, child) {
@@ -241,7 +235,7 @@ class _SplashAndHomeWrapperState extends State<_SplashAndHomeWrapper> {
   void initState() {
     super.initState();
     if (!kIsWeb) {
-      Future.delayed(const Duration(milliseconds: 1200), () {
+      Future.delayed(const Duration(milliseconds: 900), () {
         if (mounted) {
           setState(() {
             _showSplash = false;
@@ -268,7 +262,7 @@ class ResponsiveHomeScreen extends StatefulWidget {
 
 class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
   int _selectedIndex = 0;
-  bool _isSidebarExpanded = true;
+  bool? _userSidebarExpanded;
   late List<ModernNavigationItem> _navigationItems;
   late List<ModernNavigationItem> _mobileNavItems;
   late Map<String, int> _toolIdToIndex;
@@ -305,20 +299,26 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
         ),
       ),
       ModernNavigationItem(
-        icon: Icons.picture_as_pdf_rounded,
-        label: 'View PDF',
-        screen: const PdfViewerScreen(),
+        icon: Icons.grid_view_rounded,
+        label: 'Tools',
+        screen: AllToolsScreen(onSelectTool: _handleToolSelected),
       ),
       ModernNavigationItem(
-        icon: Icons.download_rounded,
-        label: 'Downloads',
-        screen: const DownloadsScreen(),
+        icon: Icons.picture_as_pdf_rounded,
+        label: 'Viewer',
+        screen: const PdfViewerScreen(),
       ),
       if (!kIsWeb)
         ModernNavigationItem(
           icon: Icons.history_rounded,
           label: 'History',
           screen: const HistoryScreen(),
+        )
+      else
+        ModernNavigationItem(
+          icon: Icons.download_rounded,
+          label: 'Downloads',
+          screen: const DownloadsScreen(),
         ),
       ModernNavigationItem(
         icon: Icons.settings_rounded,
@@ -359,7 +359,6 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
         icon: Icons.call_merge_rounded,
         label: 'Merge PDFs',
         section: 'Document Tools',
-        badge: 'Hot',
         screen: const MergePdfScreen(),
       ),
       ModernNavigationItem(
@@ -408,21 +407,20 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
       ModernNavigationItem(
         icon: Icons.download_rounded,
         label: 'Downloads',
-        section: 'System',
-        badge: 'Get App',
+        section: 'App & Library',
         screen: const DownloadsScreen(),
       ),
       if (!kIsWeb)
         ModernNavigationItem(
           icon: Icons.history_rounded,
-          label: 'Recent & History',
-          section: 'Library',
+          label: 'History & Favorites',
+          section: 'App & Library',
           screen: const HistoryScreen(),
         ),
       ModernNavigationItem(
         icon: Icons.settings_rounded,
         label: 'Settings',
-        section: 'System',
+        section: 'App & Library',
         screen: const SettingsScreen(),
       ),
     ];
@@ -489,23 +487,6 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
     }
   }
 
-  Future<void> _launchGitHub() async {
-    try {
-      final uri = Uri.parse(AppConfig.githubUrl);
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      } else {
-        await launchUrl(uri, mode: LaunchMode.platformDefault);
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Could not open GitHub: $e')));
-      }
-    }
-  }
-
   void _openToolSearch() {
     showDialog(
       context: context,
@@ -535,6 +516,7 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
     final effectiveIndex = _selectedIndex.clamp(0, _mobileNavItems.length - 1);
 
     return Scaffold(
+      extendBody: true,
       body: IndexedStack(
         index: effectiveIndex,
         children: _mobileNavItems.map((item) => item.screen).toList(),
@@ -549,14 +531,16 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
 
   Widget _buildDesktopLayout() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final width = MediaQuery.of(context).size.width;
     final effectiveIndex = _selectedIndex.clamp(0, _navigationItems.length - 1);
     final currentItem = _navigationItems[effectiveIndex];
+    final isExpanded = _userSidebarExpanded ?? (width >= 960);
 
     return Scaffold(
-      backgroundColor: isDark ? PremiumColors.darkBg : PremiumColors.lightBg,
+      backgroundColor: PremiumColors.bg(isDark),
       body: Column(
         children: [
-          _buildDesktopTopBar(isDark, currentItem),
+          _buildDesktopTopBar(isDark, currentItem, width),
           Expanded(
             child: Row(
               children: [
@@ -565,9 +549,9 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
                   onIndexChanged: (index) =>
                       setState(() => _selectedIndex = index),
                   items: _navigationItems,
-                  isExpanded: _isSidebarExpanded,
+                  isExpanded: isExpanded,
                   onToggleExpanded: () {
-                    setState(() => _isSidebarExpanded = !_isSidebarExpanded);
+                    setState(() => _userSidebarExpanded = !isExpanded);
                   },
                 ),
                 Expanded(
@@ -586,236 +570,232 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
     );
   }
 
-  Widget _buildDesktopTopBar(bool isDark, ModernNavigationItem currentItem) {
+  Widget _buildDesktopTopBar(
+    bool isDark,
+    ModernNavigationItem currentItem,
+    double width,
+  ) {
     final isHome = _selectedIndex == 0;
+    final dividerColor = PremiumColors.divider(isDark);
+    final shortcutLabel =
+        (PlatformHelper.isMacOS || PlatformHelper.isIOS) ? '\u2318K' : 'Ctrl+K';
 
-    return Container(
-      height: 52,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(
-        color: isDark
-            ? PremiumColors.darkSurfacePrimary
-            : PremiumColors.lightSurfacePrimary,
-        border: Border(
-          bottom: BorderSide(
-            color: isDark
-                ? PremiumColors.darkDivider
-                : PremiumColors.lightDivider,
-            width: 1.0,
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+        child: Container(
+          height: 52,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            color: PremiumColors.chrome(isDark).withValues(alpha: 0.92),
+            border: Border(bottom: BorderSide(color: dividerColor, width: 1)),
           ),
-        ),
-      ),
-      child: Row(
-        children: [
-          AppBrandLogo(size: 28, showText: true, isDark: isDark),
-          const SizedBox(width: 16),
-          Container(
-            height: 20,
-            width: 1,
-            color: isDark
-                ? PremiumColors.darkDivider
-                : PremiumColors.lightDivider,
-          ),
-          const SizedBox(width: 16),
-          if (isHome)
-            Text(
-              'Home',
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-                color: isDark ? Colors.grey.shade300 : const Color(0xFF1E1E1E),
-              ),
-            )
-          else ...[
-            TextButton.icon(
-              onPressed: () => setState(() => _selectedIndex = 0),
-              icon: Icon(
-                Icons.arrow_back_rounded,
-                size: 14,
-                color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-              ),
-              label: Text(
-                'Home',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+          child: SafeArea(
+            bottom: false,
+            child: Row(
+              children: [
+                AppBrandLogo(
+                  size: 26,
+                  showText: width >= 720,
+                  isDark: isDark,
                 ),
-              ),
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                minimumSize: const Size(0, 32),
-              ),
-            ),
-            Text(
-              ' / ',
-              style: TextStyle(
-                fontSize: 12.5,
-                color: isDark ? Colors.grey.shade600 : Colors.grey.shade400,
-              ),
-            ),
-            Text(
-              currentItem.label,
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
-                color: isDark ? Colors.white : const Color(0xFF1E1E1E),
-              ),
-            ),
-          ],
-          const Spacer(),
-          // Omnisearch Box
-          if (MediaQuery.of(context).size.width >= 960)
-            InkWell(
-              onTap: _openToolSearch,
-              borderRadius: BorderRadius.circular(8),
-              child: Container(
-                height: 34,
-                width: 260,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? PremiumColors.darkSurfaceSecondary
-                      : PremiumColors.lightSurfaceSecondary,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: isDark
-                        ? PremiumColors.darkDivider
-                        : PremiumColors.lightDivider,
+                const SizedBox(width: 12),
+                Container(height: 18, width: 1, color: dividerColor),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: isHome
+                      ? Text(
+                          'Home',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: PremiumTypography.labelLarge.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: PremiumColors.textPrimary(isDark),
+                          ),
+                        )
+                      : Row(
+                          children: [
+                            InkWell(
+                              onTap: () => setState(() => _selectedIndex = 0),
+                              borderRadius: BorderRadius.circular(
+                                PremiumSpacing.radiusXs,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 4,
+                                ),
+                                child: Text(
+                                  'Home',
+                                  style: PremiumTypography.labelMedium.copyWith(
+                                    color: PremiumColors.textSecondary(isDark),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '/',
+                              style: PremiumTypography.labelMedium.copyWith(
+                                color: PremiumColors.textTertiary(isDark),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                currentItem.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: PremiumTypography.labelLarge.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: PremiumColors.textPrimary(isDark),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
+                const SizedBox(width: 8),
+                if (width >= 900)
+                  InkWell(
+                    onTap: _openToolSearch,
+                    borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
+                    child: Container(
+                      height: 32,
+                      width: width >= 1120 ? 236 : 176,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      decoration: BoxDecoration(
+                        color: PremiumColors.surfaceSecondary(isDark),
+                        borderRadius: BorderRadius.circular(
+                          PremiumSpacing.radiusSm,
+                        ),
+                        border: Border.all(color: dividerColor),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.search_rounded,
+                            size: 15,
+                            color: PremiumColors.textTertiary(isDark),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Search tools',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: PremiumColors.textTertiary(isDark),
+                              ),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: PremiumColors.surface(isDark),
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(color: dividerColor),
+                            ),
+                            child: Text(
+                              shortcutLabel,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w500,
+                                fontFeatures: PremiumTypography.tabular,
+                                color: PremiumColors.textTertiary(isDark),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  IconButton(
+                    icon: Icon(
+                      Icons.search_rounded,
+                      size: 19,
+                      color: PremiumColors.textSecondary(isDark),
+                    ),
+                    tooltip: 'Search tools ($shortcutLabel)',
+                    onPressed: _openToolSearch,
+                  ),
+                const SizedBox(width: 8),
+                OutlinedButton.icon(
+                  onPressed: _handleGlobalOpenPdf,
+                  icon: const Icon(Icons.folder_open_rounded, size: 15),
+                  label: const Text('Open PDF'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: PremiumColors.textPrimary(isDark),
+                    backgroundColor: PremiumColors.surface(isDark),
+                    side: BorderSide(color: dividerColor),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    minimumSize: const Size(0, 32),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(
+                        PremiumSpacing.radiusSm,
+                      ),
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.search_rounded,
-                      size: 16,
-                      color: isDark
-                          ? Colors.grey.shade400
-                          : Colors.grey.shade500,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Search tools (Ctrl+K)...',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: isDark
-                              ? Colors.grey.shade400
-                              : Colors.grey.shade500,
+                const SizedBox(width: 4),
+                IconButton(
+                  icon: Icon(
+                    Icons.download_outlined,
+                    size: 19,
+                    color: _selectedIndex == _toolIdToIndex['downloads']
+                        ? PremiumColors.brandRed
+                        : PremiumColors.textSecondary(isDark),
+                  ),
+                  tooltip: 'Downloads',
+                  onPressed: () {
+                    final downloadsIdx = _toolIdToIndex['downloads'];
+                    if (downloadsIdx != null) {
+                      setState(() => _selectedIndex = downloadsIdx);
+                    } else {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const DownloadsScreen(),
                         ),
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 1.5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? Colors.white.withValues(alpha: 0.08)
-                            : Colors.black.withValues(alpha: 0.06),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        'Ctrl+K',
-                        style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w600,
-                          color: isDark
-                              ? Colors.grey.shade400
-                              : Colors.grey.shade600,
-                        ),
-                      ),
-                    ),
-                  ],
+                      );
+                    }
+                  },
                 ),
-              ),
-            )
-          else
-            IconButton(
-              icon: Icon(
-                Icons.search_rounded,
-                size: 20,
-                color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-              ),
-              tooltip: 'Search tools (Ctrl+K)',
-              onPressed: _openToolSearch,
-            ),
-          const SizedBox(width: 12),
-          ElevatedButton.icon(
-            onPressed: () {
-              final downloadsIdx = _toolIdToIndex['downloads'];
-              if (downloadsIdx != null) {
-                setState(() => _selectedIndex = downloadsIdx);
-              } else {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const DownloadsScreen()),
-                );
-              }
-            },
-            icon: const Icon(Icons.download_rounded, size: 16),
-            label: const Text('Download OpenPDF Tools'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: PremiumColors.brandRed,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              minimumSize: const Size(0, 34),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(7),
-              ),
-              textStyle: const TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-              ),
+                IconButton(
+                  icon: Icon(
+                    Icons.settings_outlined,
+                    size: 19,
+                    color: _selectedIndex == _toolIdToIndex['settings']
+                        ? PremiumColors.brandRed
+                        : PremiumColors.textSecondary(isDark),
+                  ),
+                  tooltip: 'Settings',
+                  onPressed: () {
+                    final settingsIdx = _toolIdToIndex['settings'];
+                    if (settingsIdx != null) {
+                      setState(() => _selectedIndex = settingsIdx);
+                    } else {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const SettingsScreen(),
+                        ),
+                      );
+                    }
+                  },
+                ),
+              ],
             ),
           ),
-          const SizedBox(width: 8),
-          OutlinedButton.icon(
-            onPressed: _handleGlobalOpenPdf,
-            icon: const Icon(Icons.folder_open_rounded, size: 16),
-            label: const Text('Open PDF'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: isDark ? Colors.white : const Color(0xFF1E1E1E),
-              side: BorderSide(
-                color: isDark
-                    ? PremiumColors.darkDivider
-                    : PremiumColors.lightDivider,
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              minimumSize: const Size(0, 34),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(7),
-              ),
-              textStyle: const TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          IconButton(
-            icon: Icon(
-              Icons.settings_outlined,
-              size: 19,
-              color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-            ),
-            tooltip: 'Settings & Preferences',
-            onPressed: () {
-              setState(() => _selectedIndex = 13);
-            },
-          ),
-          const SizedBox(width: 4),
-          IconButton(
-            icon: FaIcon(
-              FontAwesomeIcons.github,
-              size: 16,
-              color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-            ),
-            tooltip: 'GitHub Repository',
-            onPressed: _launchGitHub,
-          ),
-        ],
+        ),
       ),
     );
   }
