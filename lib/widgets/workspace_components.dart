@@ -556,7 +556,7 @@ class _ToolCardState extends State<ToolCard> {
                         ],
                       ],
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
                     Text(
                       widget.tool.title,
                       maxLines: 1,
@@ -570,18 +570,21 @@ class _ToolCardState extends State<ToolCard> {
                     ),
                     const SizedBox(height: 4),
                     Expanded(
-                      child: Text(
-                        widget.tool.description,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          height: 1.35,
-                          color: colors.textSecondary,
+                      child: Align(
+                        alignment: Alignment.topLeft,
+                        child: Text(
+                          widget.tool.description,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 1.3,
+                            color: colors.textSecondary,
+                          ),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     Row(
                       children: [
                         Text(
@@ -630,7 +633,7 @@ class RecentFilesSection extends StatefulWidget {
 }
 
 class _RecentFilesSectionState extends State<RecentFilesSection> {
-  late Future<List<HistoryItem>> _historyFuture;
+  List<HistoryItem> _allItems = [];
   Set<String> _favorites = {};
   final Map<String, String> _sizeCache = {};
 
@@ -640,31 +643,29 @@ class _RecentFilesSectionState extends State<RecentFilesSection> {
     _loadHistory();
   }
 
-  void _loadHistory() {
-    final future = FileHistoryService.getHistory();
-    _historyFuture = future;
-    Future.wait([
-      future,
+  Future<void> _loadHistory() async {
+    final results = await Future.wait([
+      FileHistoryService.getHistory(),
       FileHistoryService.getFavorites(),
-    ]).then((results) async {
-      final items = (results[0] as List<HistoryItem>).take(4).toList();
-      final favs = results[1] as List<String>;
-      final sizes = <String, String>{};
-      if (!kIsWeb) {
-        await Future.wait(
-          items.map((item) async {
-            sizes[item.filePath] = await _computeItemSize(item.filePath);
-          }),
-        );
-      }
-      if (mounted) {
-        setState(() {
-          _favorites = Set.from(favs);
-          _sizeCache
-            ..clear()
-            ..addAll(sizes);
-        });
-      }
+    ]);
+    final items = results[0] as List<HistoryItem>;
+    final favs = results[1] as List<String>;
+    final visibleItems = items.take(4).toList();
+    final sizes = <String, String>{};
+    if (!kIsWeb) {
+      await Future.wait(
+        visibleItems.map((item) async {
+          sizes[item.filePath] = await _computeItemSize(item.filePath);
+        }),
+      );
+    }
+    if (!mounted) return;
+    setState(() {
+      _allItems = items;
+      _favorites = Set.from(favs);
+      _sizeCache
+        ..clear()
+        ..addAll(sizes);
     });
   }
 
@@ -697,9 +698,21 @@ class _RecentFilesSectionState extends State<RecentFilesSection> {
   }
 
   void _removeItem(String path) async {
+    setState(() {
+      _allItems.removeWhere((item) => item.filePath == path);
+      _sizeCache.remove(path);
+    });
     await FileHistoryService.removeFromHistory(path);
-    if (mounted) {
-      setState(_loadHistory);
+    final nextVisible = _allItems.take(4).toList();
+    if (!kIsWeb) {
+      for (final item in nextVisible) {
+        if (!_sizeCache.containsKey(item.filePath)) {
+          final size = await _computeItemSize(item.filePath);
+          if (mounted) {
+            setState(() => _sizeCache[item.filePath] = size);
+          }
+        }
+      }
     }
   }
 
@@ -708,14 +721,9 @@ class _RecentFilesSectionState extends State<RecentFilesSection> {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final displayItems = _allItems.take(4).toList();
 
-    return FutureBuilder<List<HistoryItem>>(
-      future: _historyFuture,
-      builder: (context, snapshot) {
-        final items = snapshot.data ?? [];
-        final displayItems = items.take(4).toList();
-
-        return Container(
+    return Container(
           width: double.infinity,
           decoration: BoxDecoration(
             color: colors.surface,
@@ -808,6 +816,15 @@ class _RecentFilesSectionState extends State<RecentFilesSection> {
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: displayItems.length,
+                  findItemIndexCallback: (Key key) {
+                    if (key is ValueKey<String>) {
+                      final idx = displayItems.indexWhere(
+                        (item) => item.filePath == key.value,
+                      );
+                      return idx >= 0 ? idx : null;
+                    }
+                    return null;
+                  },
                   separatorBuilder: (context, index) => Divider(
                     height: 1,
                     indent: 60,
@@ -824,6 +841,7 @@ class _RecentFilesSectionState extends State<RecentFilesSection> {
                     final sizeStr = _formatItemSize(item.filePath);
 
                     return Material(
+                      key: ValueKey<String>(item.filePath),
                       color: Colors.transparent,
                       child: InkWell(
                         onTap: () => widget.onOpenFile(item.filePath),
@@ -913,8 +931,6 @@ class _RecentFilesSectionState extends State<RecentFilesSection> {
             ],
           ),
         );
-      },
-    );
   }
 }
 

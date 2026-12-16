@@ -14,10 +14,11 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
-  late Future<List<HistoryItem>> _historyFuture;
-  late Future<List<String>> _favoritesFuture;
+  List<HistoryItem> _historyItems = [];
+  List<String> _favoritesList = [];
   Set<String> _favorites = {};
   final Map<String, bool> _existsCache = {};
+  bool _isLoading = true;
   int _selectedTab = 0;
 
   @override
@@ -26,58 +27,65 @@ class _HistoryScreenState extends State<HistoryScreen> {
     _loadData();
   }
 
-  void _loadData() {
-    final historyFuture = FileHistoryService.getHistory();
-    final favoritesFuture = FileHistoryService.getFavorites();
-    _historyFuture = historyFuture;
-    _favoritesFuture = favoritesFuture;
-
-    Future.wait([historyFuture, favoritesFuture]).then((results) async {
-      final history = results[0] as List<HistoryItem>;
-      final favorites = results[1] as List<String>;
-      final paths = <String>{
-        ...history.map((item) => item.filePath),
-        ...favorites,
-      };
-      final existsMap = <String, bool>{};
-      if (!kIsWeb) {
-        await Future.wait(
-          paths.map((filePath) async {
-            try {
-              existsMap[filePath] = await File(filePath).exists();
-            } catch (_) {
-              existsMap[filePath] = false;
-            }
-          }),
-        );
-      }
-      if (!mounted) return;
-      setState(() {
-        _favorites = Set.from(favorites);
-        _existsCache
-          ..clear()
-          ..addAll(existsMap);
-      });
+  Future<void> _loadData() async {
+    final results = await Future.wait([
+      FileHistoryService.getHistory(),
+      FileHistoryService.getFavorites(),
+    ]);
+    final history = results[0] as List<HistoryItem>;
+    final favorites = results[1] as List<String>;
+    final paths = <String>{
+      ...history.map((item) => item.filePath),
+      ...favorites,
+    };
+    final existsMap = <String, bool>{};
+    if (!kIsWeb) {
+      await Future.wait(
+        paths.map((filePath) async {
+          try {
+            existsMap[filePath] = await File(filePath).exists();
+          } catch (_) {
+            existsMap[filePath] = false;
+          }
+        }),
+      );
+    }
+    if (!mounted) return;
+    setState(() {
+      _historyItems = history;
+      _favoritesList = favorites;
+      _favorites = Set.from(favorites);
+      _existsCache
+        ..clear()
+        ..addAll(existsMap);
+      _isLoading = false;
     });
   }
 
-  void _toggleFavorite(String filePath) async {
+  Future<void> _toggleFavorite(String filePath) async {
     final isFav = await FileHistoryService.toggleFavorite(filePath);
     if (!mounted) return;
     setState(() {
       if (isFav) {
         _favorites.add(filePath);
+        if (!_favoritesList.contains(filePath)) {
+          _favoritesList.add(filePath);
+        }
       } else {
         _favorites.remove(filePath);
+        _favoritesList.remove(filePath);
       }
-      _favoritesFuture = Future.value(_favorites.toList());
     });
   }
 
-  void _removeFromHistory(String filePath) async {
+  Future<void> _removeFromHistory(String filePath) async {
+    setState(() {
+      _historyItems.removeWhere((item) => item.filePath == filePath);
+      if (!_favorites.contains(filePath)) {
+        _existsCache.remove(filePath);
+      }
+    });
     await FileHistoryService.removeFromHistory(filePath);
-    if (!mounted) return;
-    setState(_loadData);
   }
 
   Future<void> _openFile(String filePath) async {
@@ -203,213 +211,219 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Widget _buildHistoryTab(AppColorTheme colors, bool isMobile) {
-    return FutureBuilder<List<HistoryItem>>(
-      future: _historyFuture,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (!snapshot.hasData || snapshot.data!.isEmpty) {
-          return _buildEmptyState(
-            icon: Icons.history_rounded,
-            title: 'No recent documents',
-            subtitle: 'Files you open will appear here',
-            colors: colors,
-          );
-        }
-        final items = snapshot.data!;
-        return SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-            isMobile ? 16 : 24,
-            4,
-            isMobile ? 16 : 24,
-            isMobile ? 84 : 28,
-          ),
-          child: Container(
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
-              border: Border.all(color: colors.divider),
-              boxShadow: PremiumShadows.subtleCard(colors.isDark),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: items.length,
-              separatorBuilder: (_, _) =>
-                  Divider(height: 1, indent: 60, color: colors.divider),
-              itemBuilder: (context, index) {
-                final item = items[index];
-                final exists = _existsCache[item.filePath] ?? true;
-                final isFav = _favorites.contains(item.filePath);
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_historyItems.isEmpty) {
+      return _buildEmptyState(
+        icon: Icons.history_rounded,
+        title: 'No recent documents',
+        subtitle: 'Files you open will appear here',
+        colors: colors,
+      );
+    }
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        isMobile ? 16 : 24,
+        4,
+        isMobile ? 16 : 24,
+        isMobile ? 84 : 28,
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
+          border: Border.all(color: colors.divider),
+          boxShadow: PremiumShadows.subtleCard(colors.isDark),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: ListView.separated(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: _historyItems.length,
+          findItemIndexCallback: (Key key) {
+            if (key is ValueKey<String>) {
+              final idx = _historyItems.indexWhere(
+                (item) => item.filePath == key.value,
+              );
+              return idx >= 0 ? idx : null;
+            }
+            return null;
+          },
+          separatorBuilder: (_, _) =>
+              Divider(height: 1, indent: 60, color: colors.divider),
+          itemBuilder: (context, index) {
+            final item = _historyItems[index];
+            final exists = _existsCache[item.filePath] ?? true;
+            final isFav = _favorites.contains(item.filePath);
 
-                return ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 4,
+            return ListTile(
+              key: ValueKey<String>(item.filePath),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 4,
+              ),
+              leading: Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: colors.surfaceSecondary,
+                  borderRadius: BorderRadius.circular(
+                    PremiumSpacing.radiusSm,
                   ),
-                  leading: Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: colors.surfaceSecondary,
-                      borderRadius: BorderRadius.circular(
-                        PremiumSpacing.radiusSm,
-                      ),
+                ),
+                child: Icon(
+                  Icons.picture_as_pdf_rounded,
+                  size: 18,
+                  color: exists ? colors.accent : colors.textTertiary,
+                ),
+              ),
+              title: Text(
+                item.fileName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: exists ? colors.textPrimary : colors.textTertiary,
+                ),
+              ),
+              subtitle: Text(
+                DateFormat('MMM d, yyyy \u00b7 h:mm a').format(item.date),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontFeatures: PremiumTypography.tabular,
+                  color: exists ? colors.textSecondary : colors.error,
+                ),
+              ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    icon: Icon(
+                      isFav
+                          ? Icons.star_rounded
+                          : Icons.star_outline_rounded,
+                      size: 20,
+                      color: isFav ? colors.warning : colors.textTertiary,
                     ),
-                    child: Icon(
-                      Icons.picture_as_pdf_rounded,
+                    onPressed: () => _toggleFavorite(item.filePath),
+                  ),
+                  IconButton(
+                    icon: Icon(
+                      Icons.close_rounded,
                       size: 18,
-                      color: exists ? colors.accent : colors.textTertiary,
+                      color: colors.textTertiary,
                     ),
+                    onPressed: () => _removeFromHistory(item.filePath),
                   ),
-                  title: Text(
-                    item.fileName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                      color: exists ? colors.textPrimary : colors.textTertiary,
-                    ),
-                  ),
-                  subtitle: Text(
-                    DateFormat('MMM d, yyyy \u00b7 h:mm a').format(item.date),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontFeatures: PremiumTypography.tabular,
-                      color: exists ? colors.textSecondary : colors.error,
-                    ),
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        icon: Icon(
-                          isFav
-                              ? Icons.star_rounded
-                              : Icons.star_outline_rounded,
-                          size: 20,
-                          color: isFav ? colors.warning : colors.textTertiary,
-                        ),
-                        onPressed: () => _toggleFavorite(item.filePath),
-                      ),
-                      IconButton(
-                        icon: Icon(
-                          Icons.close_rounded,
-                          size: 18,
-                          color: colors.textTertiary,
-                        ),
-                        onPressed: () => _removeFromHistory(item.filePath),
-                      ),
-                    ],
-                  ),
-                  onTap: exists ? () => _openFile(item.filePath) : null,
-                  enabled: exists,
-                );
-              },
-            ),
-          ),
-        );
-      },
+                ],
+              ),
+              onTap: exists ? () => _openFile(item.filePath) : null,
+              enabled: exists,
+            );
+          },
+        ),
+      ),
     );
   }
 
   Widget _buildFavoritesTab(AppColorTheme colors, bool isMobile) {
-    return FutureBuilder<List<String>>(
-      future: _favoritesFuture,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        final favorites = snapshot.data ?? [];
-        if (favorites.isEmpty) {
-          return _buildEmptyState(
-            icon: Icons.star_outline_rounded,
-            title: 'No favorites yet',
-            subtitle: 'Star a recent PDF to pin it here',
-            colors: colors,
-          );
-        }
-        return SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-            isMobile ? 16 : 24,
-            4,
-            isMobile ? 16 : 24,
-            isMobile ? 84 : 28,
-          ),
-          child: Container(
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
-              border: Border.all(color: colors.divider),
-              boxShadow: PremiumShadows.subtleCard(colors.isDark),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: favorites.length,
-              separatorBuilder: (_, _) =>
-                  Divider(height: 1, indent: 60, color: colors.divider),
-              itemBuilder: (context, index) {
-                final filePath = favorites[index];
-                final exists = kIsWeb ? false : (_existsCache[filePath] ?? true);
-                final fileName = p.basename(filePath);
-                return ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 4,
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_favoritesList.isEmpty) {
+      return _buildEmptyState(
+        icon: Icons.star_outline_rounded,
+        title: 'No favorites yet',
+        subtitle: 'Star a recent PDF to pin it here',
+        colors: colors,
+      );
+    }
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        isMobile ? 16 : 24,
+        4,
+        isMobile ? 16 : 24,
+        isMobile ? 84 : 28,
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
+          border: Border.all(color: colors.divider),
+          boxShadow: PremiumShadows.subtleCard(colors.isDark),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: ListView.separated(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: _favoritesList.length,
+          findItemIndexCallback: (Key key) {
+            if (key is ValueKey<String>) {
+              final idx = _favoritesList.indexOf(key.value);
+              return idx >= 0 ? idx : null;
+            }
+            return null;
+          },
+          separatorBuilder: (_, _) =>
+              Divider(height: 1, indent: 60, color: colors.divider),
+          itemBuilder: (context, index) {
+            final filePath = _favoritesList[index];
+            final exists = kIsWeb ? false : (_existsCache[filePath] ?? true);
+            final fileName = p.basename(filePath);
+            return ListTile(
+              key: ValueKey<String>(filePath),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 4,
+              ),
+              leading: Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: colors.surfaceSecondary,
+                  borderRadius: BorderRadius.circular(
+                    PremiumSpacing.radiusSm,
                   ),
-                  leading: Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: colors.surfaceSecondary,
-                      borderRadius: BorderRadius.circular(
-                        PremiumSpacing.radiusSm,
-                      ),
-                    ),
-                    child: Icon(
-                      Icons.picture_as_pdf_rounded,
-                      size: 18,
-                      color: exists ? colors.accent : colors.textTertiary,
-                    ),
-                  ),
-                  title: Text(
-                    fileName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                  subtitle: Text(
-                    exists ? 'Available' : 'File not found',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: exists ? colors.textSecondary : colors.error,
-                    ),
-                  ),
-                  trailing: IconButton(
-                    icon: Icon(
-                      Icons.star_rounded,
-                      size: 20,
-                      color: colors.warning,
-                    ),
-                    onPressed: () => _toggleFavorite(filePath),
-                  ),
-                  onTap: exists ? () => _openFile(filePath) : null,
-                  enabled: exists,
-                );
-              },
-            ),
-          ),
-        );
-      },
+                ),
+                child: Icon(
+                  Icons.picture_as_pdf_rounded,
+                  size: 18,
+                  color: exists ? colors.accent : colors.textTertiary,
+                ),
+              ),
+              title: Text(
+                fileName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: colors.textPrimary,
+                ),
+              ),
+              subtitle: Text(
+                exists ? 'Available' : 'File not found',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: exists ? colors.textSecondary : colors.error,
+                ),
+              ),
+              trailing: IconButton(
+                icon: Icon(
+                  Icons.star_rounded,
+                  size: 20,
+                  color: colors.warning,
+                ),
+                onPressed: () => _toggleFavorite(filePath),
+              ),
+              onTap: exists ? () => _openFile(filePath) : null,
+              enabled: exists,
+            );
+          },
+        ),
+      ),
     );
   }
 

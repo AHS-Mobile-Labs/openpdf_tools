@@ -326,7 +326,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
       cols = 2;
     }
 
-    final cardHeight = (146 * textScale.clamp(1.0, 1.35)).toDouble();
+    final cardHeight = (164 * textScale.clamp(1.0, 1.35)).toDouble();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

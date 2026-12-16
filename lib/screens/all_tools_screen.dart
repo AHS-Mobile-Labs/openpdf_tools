@@ -66,7 +66,7 @@ class _AllToolsScreenState extends State<AllToolsScreen> {
       columns = 4;
     }
 
-    final cardHeight = (146 * textScale.clamp(1.0, 1.35)).toDouble();
+    final cardHeight = (164 * textScale.clamp(1.0, 1.35)).toDouble();
 
     final tools = ToolItem.allTools.where((tool) {
       if (_selectedCategory != ToolCategory.all &&

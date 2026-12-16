@@ -24,16 +24,8 @@ bool PDFOpenerHandler::RegisterFileAssociation() {
     return false;
   }
 
-  // Register .pdf file extension
-  // HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.pdf\UserChoice
-  // This associates with the application
-  
-  // Registry path for file association
-  const wchar_t* file_ext_key = L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.pdf\\UserChoice";
-  
-  // For modern Windows, we use progid instead
   // Register ProgID
-  if (!WriteRegistryKey(L"HKCU", 
+  if (!WriteRegistryKey(L"HKCU",
                          L"Software\\Classes\\.pdf",
                          L"",
                          L"OpenPDFDocument")) {
@@ -42,28 +34,27 @@ bool PDFOpenerHandler::RegisterFileAssociation() {
 
   // Create the OpenPDFDocument ProgID
   std::wstring progid_path = L"Software\\Classes\\OpenPDFDocument";
-  if (!WriteRegistryKey(L"HKCU", progid_path, L"", L"PDF Document - OpenPDF Tools")) {
+  if (!WriteRegistryKey(L"HKCU", progid_path.c_str(), L"", L"PDF Document - OpenPDF Tools")) {
     return false;
   }
 
   // Set the icon
   std::wstring icon_path = app_path + L",0";
-  if (!WriteRegistryKey(L"HKCU", progid_path + L"\\DefaultIcon", L"", icon_path.c_str())) {
+  std::wstring default_icon_path = progid_path + L"\\DefaultIcon";
+  if (!WriteRegistryKey(L"HKCU", default_icon_path.c_str(), L"", icon_path.c_str())) {
     return false;
   }
 
   // Set the open command
   std::wstring open_command = L"\"" + app_path + L"\" \"%1\"";
-  if (!WriteRegistryKey(L"HKCU", 
-                         progid_path + L"\\shell\\open\\command",
+  std::wstring progid_cmd_path = progid_path + L"\\shell\\open\\command";
+  if (!WriteRegistryKey(L"HKCU",
+                         progid_cmd_path.c_str(),
                          L"",
                          open_command.c_str())) {
     return false;
   }
 
-  // Add to "Open with" programs
-  std::wstring open_with_path = L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.pdf\\UserChoice";
-  
   return true;
 }
 
@@ -86,8 +77,9 @@ bool PDFOpenerHandler::RegisterUriScheme() {
 
   // Set icon
   std::wstring icon_path = app_path + L",0";
-  if (!WriteRegistryKey(L"HKCU", 
-                         url_scheme_key + L"\\DefaultIcon",
+  std::wstring uri_icon_key = std::wstring(url_scheme_key) + L"\\DefaultIcon";
+  if (!WriteRegistryKey(L"HKCU",
+                         uri_icon_key.c_str(),
                          L"",
                          icon_path.c_str())) {
     return false;
@@ -95,8 +87,9 @@ bool PDFOpenerHandler::RegisterUriScheme() {
 
   // Set open command
   std::wstring open_command = L"\"" + app_path + L"\" \"%1\"";
+  std::wstring uri_cmd_key = std::wstring(url_scheme_key) + L"\\shell\\open\\command";
   if (!WriteRegistryKey(L"HKCU",
-                         url_scheme_key + L"\\shell\\open\\command",
+                         uri_cmd_key.c_str(),
                          L"",
                          open_command.c_str())) {
     return false;
@@ -125,7 +118,7 @@ bool PDFOpenerHandler::WriteRegistryKey(const wchar_t* root_key_name,
 
   result = RegSetValueExW(hkey, value_name, 0, REG_SZ,
                           (const BYTE*)value_data,
-                          (wcslen(value_data) + 1) * sizeof(wchar_t));
+                          static_cast<DWORD>((wcslen(value_data) + 1) * sizeof(wchar_t)));
 
   RegCloseKey(hkey);
   return result == ERROR_SUCCESS;

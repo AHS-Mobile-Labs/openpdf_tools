@@ -8,7 +8,9 @@ import 'package:openpdf_tools/widgets/workspace_components.dart';
 import 'package:openpdf_tools/screens/all_tools_screen.dart';
 import 'package:openpdf_tools/screens/dashboard_home_screen.dart';
 import 'package:openpdf_tools/screens/downloads_screen.dart';
+import 'package:openpdf_tools/screens/history_screen.dart';
 import 'package:openpdf_tools/screens/settings_screen.dart';
+import 'package:openpdf_tools/services/file_history_service.dart';
 import 'package:openpdf_tools/screens/splash_screen.dart';
 import 'package:openpdf_tools/config/premium_theme.dart';
 
@@ -227,6 +229,38 @@ void main() {
 
         tester.view.resetPhysicalSize();
         tester.view.resetDevicePixelRatio();
+      },
+    );
+
+    testWidgets(
+      'HistoryScreen removes deleted row in place without reloading entire list',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        await tester.runAsync(() async {
+          await FileHistoryService.addToHistory('/tmp/first_doc.pdf');
+          await FileHistoryService.addToHistory('/tmp/second_doc.pdf');
+        });
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: createLightTheme(),
+            home: const HistoryScreen(),
+          ),
+        );
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+
+        expect(find.text('first_doc.pdf'), findsOneWidget);
+        expect(find.text('second_doc.pdf'), findsOneWidget);
+
+        await tester.tap(find.byIcon(Icons.close_rounded).first);
+        await tester.pump();
+
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+        expect(find.text('second_doc.pdf'), findsNothing);
+        expect(find.text('first_doc.pdf'), findsOneWidget);
       },
     );
   });
