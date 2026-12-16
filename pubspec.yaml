@@ -61,10 +61,7 @@ dependencies:
   # Web & Desktop improvements
   url_launcher: ^6.2.6
   app_links: ^7.0.0
-  
-  # Cryptography and signature support
-  crypto: ^3.0.3
-  
+
   # Icons including GitHub mark
   font_awesome_flutter: ^11.0.0
 

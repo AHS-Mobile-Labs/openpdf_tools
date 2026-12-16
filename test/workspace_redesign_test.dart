@@ -24,7 +24,6 @@ void main() {
       expect(toolIds.contains('merge'), isTrue);
       expect(toolIds.contains('split'), isTrue);
       expect(toolIds.contains('compress'), isTrue);
-      expect(toolIds.contains('sign'), isTrue);
       expect(toolIds.contains('repair'), isTrue);
       expect(toolIds.contains('convert_to'), isTrue);
       expect(toolIds.contains('convert_from'), isTrue);
@@ -40,7 +39,7 @@ void main() {
       expect(ids.contains('edit'), isTrue);
       expect(ids.contains('merge'), isTrue);
       expect(ids.contains('compress'), isTrue);
-      expect(ids.contains('sign'), isTrue);
+      expect(ids.contains('split'), isTrue);
       expect(ids.contains('convert_from'), isTrue);
     });
 

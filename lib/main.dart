@@ -16,7 +16,6 @@ import 'screens/dashboard_home_screen.dart';
 import 'screens/repair_pdf_screen.dart';
 import 'screens/merge_pdf_screen.dart';
 import 'screens/split_pdf_screen.dart';
-import 'screens/sign_pdf_screen_refactored.dart';
 import 'screens/all_tools_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/downloads_screen.dart';
@@ -228,11 +227,10 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
       'convert_to': 7,
       'convert_from': 8,
       'images_to_pdf': 9,
-      'sign': 10,
-      'repair': 11,
-      'downloads': 12,
-      if (!kIsWeb) 'history': 13,
-      'settings': kIsWeb ? 13 : 14,
+      'repair': 10,
+      'downloads': 11,
+      if (!kIsWeb) 'history': 12,
+      'settings': kIsWeb ? 12 : 13,
     };
 
     _mobileNavItems = [
@@ -336,13 +334,6 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
         label: 'PDF from Images',
         section: 'Document Tools',
         builder: (_) => const PdfFromImagesScreen(),
-      ),
-      ModernNavigationItem(
-        icon: Icons.draw_rounded,
-        label: 'Fill & Sign',
-        section: 'Document Tools',
-        badge: 'PKCS#7',
-        builder: (_) => const SignPdfScreenRefactored(),
       ),
       ModernNavigationItem(
         icon: Icons.healing_rounded,

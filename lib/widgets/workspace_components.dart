@@ -12,7 +12,6 @@ import '../screens/compress_pdf_screen.dart';
 import '../screens/convert_to_pdf_screen.dart';
 import '../screens/convert_from_pdf_screen.dart';
 import '../screens/pdf_from_images_screen.dart';
-import '../screens/sign_pdf_screen_refactored.dart';
 import '../screens/repair_pdf_screen.dart';
 import '../screens/history_screen.dart';
 import '../screens/downloads_screen.dart';
@@ -73,17 +72,6 @@ class ToolItem {
       icon: Icons.edit_note_rounded,
       accentColor: PremiumColors.brandRed,
       screenBuilder: () => const EditPdfScreen(),
-    ),
-    ToolItem(
-      id: 'sign',
-      title: 'Fill & Sign',
-      shortTitle: 'Sign',
-      category: ToolCategory.viewAnnotate,
-      description: 'Visual signatures and cryptographic PKCS#7 certificates',
-      icon: Icons.draw_rounded,
-      accentColor: PremiumColors.brandRed,
-      badge: 'PKCS#7',
-      screenBuilder: () => const SignPdfScreenRefactored(),
     ),
     ToolItem(
       id: 'merge',
@@ -183,7 +171,7 @@ class ToolItem {
     allTools.firstWhere((t) => t.id == 'edit'),
     allTools.firstWhere((t) => t.id == 'merge'),
     allTools.firstWhere((t) => t.id == 'compress'),
-    allTools.firstWhere((t) => t.id == 'sign'),
+    allTools.firstWhere((t) => t.id == 'split'),
     allTools.firstWhere((t) => t.id == 'convert_from'),
   ];
 }

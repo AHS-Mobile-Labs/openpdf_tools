@@ -119,7 +119,7 @@ class _AllToolsScreenState extends State<AllToolsScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'View, edit, convert, sign, and repair PDF documents locally',
+                      'View, edit, convert, compress, and repair PDF documents locally',
                       style: PremiumTypography.bodyMedium.copyWith(
                         color: colors.textSecondary,
                       ),

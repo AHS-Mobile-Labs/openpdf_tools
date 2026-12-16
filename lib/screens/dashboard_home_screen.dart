@@ -235,7 +235,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Offline PDF workspace for reading, editing, signing, and conversion',
+                'Offline PDF workspace for reading, editing, compressing, and conversion',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: PremiumTypography.bodyMedium.copyWith(

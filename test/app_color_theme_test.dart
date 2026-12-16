@@ -17,7 +17,6 @@ import 'package:openpdf_tools/screens/pdf_from_images_screen.dart';
 import 'package:openpdf_tools/screens/pdf_viewer_screen.dart';
 import 'package:openpdf_tools/screens/repair_pdf_screen.dart';
 import 'package:openpdf_tools/screens/settings_screen.dart';
-import 'package:openpdf_tools/screens/sign_pdf_screen_refactored.dart';
 import 'package:openpdf_tools/screens/split_pdf_screen.dart';
 import 'package:openpdf_tools/screens/splash_screen.dart';
 
@@ -117,7 +116,6 @@ void main() {
           const ConvertToPdfScreen(),
           const ConvertFromPdfScreen(),
           const PdfFromImagesScreen(),
-          const SignPdfScreenRefactored(),
           const EditPdfScreen(),
           const PdfViewerScreen(),
         ];
