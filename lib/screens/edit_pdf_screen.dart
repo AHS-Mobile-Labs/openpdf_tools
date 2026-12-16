@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show compute, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
@@ -15,6 +15,29 @@ import 'package:share_plus/share_plus.dart' as share_plus;
 import 'package:path/path.dart' as p;
 import '../config/premium_theme.dart';
 import 'pdf_viewer_screen.dart';
+
+List<Size> _extractPdfPageSizesIsolate(Uint8List bytes) {
+  final doc = PdfDocument(inputBytes: bytes);
+  try {
+    final count = doc.pages.count;
+    return List<Size>.generate(count, (i) {
+      final page = doc.pages[i];
+      return Size(page.size.width, page.size.height);
+    });
+  } finally {
+    doc.dispose();
+  }
+}
+
+Future<Map<String, dynamic>> _loadPdfFileInfoIsolate(String path) async {
+  final file = File(path);
+  if (!await file.exists()) {
+    throw Exception('File does not exist: $path');
+  }
+  final bytes = await file.readAsBytes();
+  final sizes = _extractPdfPageSizesIsolate(bytes);
+  return <String, dynamic>{'bytes': bytes, 'sizes': sizes};
+}
 
 enum EditorTool {
   select,
@@ -165,8 +188,10 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
   bool _isRenderingPage = false;
   bool _isSaving = false;
 
+  static const int _maxCachedPages = 8;
   final Map<int, Uint8List> _renderedPageCache = {};
   Uint8List? _currentRasterPng;
+  final ValueNotifier<int> _interactionRepaint = ValueNotifier<int>(0);
 
   // Active page edits mapped by current page index
   final Map<int, PageEdits> _pageEdits = {};
@@ -195,6 +220,20 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
     super.initState();
     if (widget.initialPdfPath != null) {
       _loadPdfFile(widget.initialPdfPath!);
+    }
+  }
+
+  @override
+  void dispose() {
+    _interactionRepaint.dispose();
+    super.dispose();
+  }
+
+  void _cacheRenderedPage(int originalIndex, Uint8List png) {
+    _renderedPageCache.remove(originalIndex);
+    _renderedPageCache[originalIndex] = png;
+    while (_renderedPageCache.length > _maxCachedPages) {
+      _renderedPageCache.remove(_renderedPageCache.keys.first);
     }
   }
 
@@ -248,19 +287,14 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
     });
 
     try {
-      final doc = PdfDocument(inputBytes: bytes);
-      final count = doc.pages.count;
-      final sizes = <Size>[];
-      for (var i = 0; i < count; i++) {
-        final page = doc.pages[i];
-        sizes.add(Size(page.size.width, page.size.height));
-      }
-      doc.dispose();
+      final sizes = await compute(_extractPdfPageSizesIsolate, bytes);
+      final count = sizes.length;
 
       if (count == 0) {
         throw Exception('The selected PDF contains no pages.');
       }
 
+      if (!mounted) return;
       setState(() {
         _pdfBytes = bytes;
         _originalPageCount = count;
@@ -292,24 +326,16 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
     });
 
     try {
-      final file = File(path);
-      if (!await file.exists()) {
-        throw Exception('File does not exist: $path');
-      }
-      final bytes = await file.readAsBytes();
-      final doc = PdfDocument(inputBytes: bytes);
-      final count = doc.pages.count;
-      final sizes = <Size>[];
-      for (var i = 0; i < count; i++) {
-        final page = doc.pages[i];
-        sizes.add(Size(page.size.width, page.size.height));
-      }
-      doc.dispose();
+      final info = await compute(_loadPdfFileInfoIsolate, path);
+      final bytes = info['bytes'] as Uint8List;
+      final sizes = info['sizes'] as List<Size>;
+      final count = sizes.length;
 
       if (count == 0) {
         throw Exception('The selected PDF contains no pages.');
       }
 
+      if (!mounted) return;
       setState(() {
         _pdfBytes = bytes;
         _originalPageCount = count;
@@ -335,8 +361,10 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
     final currentOriginalIndex = _activeOriginalIndices[_currentPageIndex];
 
     if (_renderedPageCache.containsKey(currentOriginalIndex)) {
+      final cached = _renderedPageCache.remove(currentOriginalIndex)!;
+      _renderedPageCache[currentOriginalIndex] = cached;
       setState(() {
-        _currentRasterPng = _renderedPageCache[currentOriginalIndex];
+        _currentRasterPng = cached;
         _isRenderingPage = false;
       });
       return;
@@ -350,7 +378,7 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
         dpi: 140,
       )) {
         final png = await raster.toPng();
-        _renderedPageCache[currentOriginalIndex] = png;
+        _cacheRenderedPage(currentOriginalIndex, png);
         if (mounted) {
           setState(() {
             _currentRasterPng = png;
@@ -690,6 +718,7 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
     final strokes = <List<Offset>>[];
     List<Offset>? currentStroke;
     Color inkColor = PdfInkColors.inkBlue;
+    final sigRepaint = ValueNotifier<int>(0);
 
     showModalBottomSheet(
       context: context,
@@ -769,23 +798,24 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                       ),
                       GestureDetector(
                         onPanStart: (details) {
-                          setSheetState(() {
-                            currentStroke = [details.localPosition];
-                            strokes.add(currentStroke!);
-                          });
+                          currentStroke = [details.localPosition];
+                          strokes.add(currentStroke!);
+                          sigRepaint.value++;
                         },
                         onPanUpdate: (details) {
-                          setSheetState(() {
-                            currentStroke?.add(details.localPosition);
-                          });
+                          currentStroke?.add(details.localPosition);
+                          sigRepaint.value++;
                         },
                         onPanEnd: (_) => currentStroke = null,
-                        child: CustomPaint(
-                          painter: _SignaturePadPainter(
-                            strokes: strokes,
-                            color: inkColor,
+                        child: RepaintBoundary(
+                          child: CustomPaint(
+                            painter: _SignaturePadPainter(
+                              strokes: strokes,
+                              color: inkColor,
+                              repaint: sigRepaint,
+                            ),
+                            size: const Size(double.infinity, 200),
                           ),
-                          size: const Size(double.infinity, 200),
                         ),
                       ),
                     ],
@@ -844,7 +874,10 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                     ],
                   ),
                   TextButton.icon(
-                    onPressed: () => setSheetState(() => strokes.clear()),
+                    onPressed: () {
+                      strokes.clear();
+                      sigRepaint.value++;
+                    },
                     icon: const Icon(Icons.delete_outline, size: 18),
                     label: const Text('Clear Pad'),
                   ),
@@ -901,7 +934,7 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
       ),
     ),
   ),
-);
+).whenComplete(sigRepaint.dispose);
   }
 
   Future<Uint8List?> _rasterizeSignature(
@@ -1814,10 +1847,14 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
 
                         // 3. Static Custom Paint (Strokes & Redactions)
                         Positioned.fill(
-                          child: CustomPaint(
-                            painter: _CanvasAnnotationsPainter(
-                              strokes: edits.strokes,
-                              redactions: edits.redactions,
+                          child: RepaintBoundary(
+                            child: CustomPaint(
+                              painter: _CanvasAnnotationsPainter(
+                                strokes: edits.strokes,
+                                redactions: edits.redactions,
+                                strokeCount: edits.strokes.length,
+                                redactionCount: edits.redactions.length,
+                              ),
                             ),
                           ),
                         ),
@@ -1852,15 +1889,12 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                                 );
 
                                 if (_activeTool == EditorTool.redact) {
-                                  setState(() {
-                                    _redactStart = norm;
-                                    _redactCurrent = norm;
-                                  });
+                                  _redactStart = norm;
+                                  _redactCurrent = norm;
                                 } else {
-                                  setState(() {
-                                    _currentStrokePoints = [norm];
-                                  });
+                                  _currentStrokePoints = [norm];
                                 }
+                                _interactionRepaint.value++;
                               },
                               onPanUpdate: (details) {
                                 final local = details.localPosition;
@@ -1870,14 +1904,11 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                                 );
 
                                 if (_activeTool == EditorTool.redact) {
-                                  setState(() {
-                                    _redactCurrent = norm;
-                                  });
+                                  _redactCurrent = norm;
                                 } else {
-                                  setState(() {
-                                    _currentStrokePoints?.add(norm);
-                                  });
+                                  _currentStrokePoints?.add(norm);
                                 }
+                                _interactionRepaint.value++;
                               },
                               onPanEnd: (_) {
                                 if (_activeTool == EditorTool.redact) {
@@ -1934,21 +1965,26 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                                     _currentStrokePoints = null;
                                   });
                                 }
+                                _interactionRepaint.value++;
                               },
-                              child: CustomPaint(
-                                painter: _ActiveInteractionPainter(
-                                  activeStroke: _currentStrokePoints,
-                                  strokeColor:
-                                      _activeTool == EditorTool.highlighter
-                                          ? _highlighterColor
-                                          : _penColor,
-                                  strokeWidth:
-                                      _activeTool == EditorTool.highlighter
-                                          ? _highlighterWidth
-                                          : _penWidth,
-                                  redactStart: _redactStart,
-                                  redactCurrent: _redactCurrent,
-                                  isWhiteout: _isWhiteout,
+                              child: RepaintBoundary(
+                                child: CustomPaint(
+                                  painter: _ActiveInteractionPainter(
+                                    activeStrokeGetter: () =>
+                                        _currentStrokePoints,
+                                    strokeColor:
+                                        _activeTool == EditorTool.highlighter
+                                            ? _highlighterColor
+                                            : _penColor,
+                                    strokeWidth:
+                                        _activeTool == EditorTool.highlighter
+                                            ? _highlighterWidth
+                                            : _penWidth,
+                                    redactStartGetter: () => _redactStart,
+                                    redactCurrentGetter: () => _redactCurrent,
+                                    isWhiteout: _isWhiteout,
+                                    repaint: _interactionRepaint,
+                                  ),
                                 ),
                               ),
                             ),
@@ -2627,10 +2663,14 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
 class _CanvasAnnotationsPainter extends CustomPainter {
   final List<DrawingStroke> strokes;
   final List<RedactionElement> redactions;
+  final int strokeCount;
+  final int redactionCount;
 
   _CanvasAnnotationsPainter({
     required this.strokes,
     required this.redactions,
+    required this.strokeCount,
+    required this.redactionCount,
   });
 
   @override
@@ -2676,31 +2716,40 @@ class _CanvasAnnotationsPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _CanvasAnnotationsPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _CanvasAnnotationsPainter oldDelegate) =>
+      oldDelegate.strokes != strokes ||
+      oldDelegate.redactions != redactions ||
+      oldDelegate.strokeCount != strokeCount ||
+      oldDelegate.redactionCount != redactionCount;
 }
 
 // --- PAINTER: ACTIVE GESTURE DRAWING ---
 class _ActiveInteractionPainter extends CustomPainter {
-  final List<Offset>? activeStroke;
+  final List<Offset>? Function() activeStrokeGetter;
   final Color strokeColor;
   final double strokeWidth;
-  final Offset? redactStart;
-  final Offset? redactCurrent;
+  final Offset? Function() redactStartGetter;
+  final Offset? Function() redactCurrentGetter;
   final bool isWhiteout;
 
   _ActiveInteractionPainter({
-    required this.activeStroke,
+    required this.activeStrokeGetter,
     required this.strokeColor,
     required this.strokeWidth,
-    required this.redactStart,
-    required this.redactCurrent,
+    required this.redactStartGetter,
+    required this.redactCurrentGetter,
     required this.isWhiteout,
+    super.repaint,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
+    final activeStroke = activeStrokeGetter();
+    final redactStart = redactStartGetter();
+    final redactCurrent = redactCurrentGetter();
+
     // Active freehand stroke
-    if (activeStroke != null && activeStroke!.length > 1) {
+    if (activeStroke != null && activeStroke.length > 1) {
       final paint = Paint()
         ..color = strokeColor
         ..strokeWidth = strokeWidth
@@ -2710,14 +2759,14 @@ class _ActiveInteractionPainter extends CustomPainter {
 
       final path = Path()
         ..moveTo(
-          activeStroke!.first.dx * size.width,
-          activeStroke!.first.dy * size.height,
+          activeStroke.first.dx * size.width,
+          activeStroke.first.dy * size.height,
         );
 
-      for (var i = 1; i < activeStroke!.length; i++) {
+      for (var i = 1; i < activeStroke.length; i++) {
         path.lineTo(
-          activeStroke![i].dx * size.width,
-          activeStroke![i].dy * size.height,
+          activeStroke[i].dx * size.width,
+          activeStroke[i].dy * size.height,
         );
       }
       canvas.drawPath(path, paint);
@@ -2725,18 +2774,18 @@ class _ActiveInteractionPainter extends CustomPainter {
 
     // Active redaction rectangle
     if (redactStart != null && redactCurrent != null) {
-      final l = redactStart!.dx < redactCurrent!.dx
-          ? redactStart!.dx
-          : redactCurrent!.dx;
-      final t = redactStart!.dy < redactCurrent!.dy
-          ? redactStart!.dy
-          : redactCurrent!.dy;
-      final r = redactStart!.dx > redactCurrent!.dx
-          ? redactStart!.dx
-          : redactCurrent!.dx;
-      final b = redactStart!.dy > redactCurrent!.dy
-          ? redactStart!.dy
-          : redactCurrent!.dy;
+      final l = redactStart.dx < redactCurrent.dx
+          ? redactStart.dx
+          : redactCurrent.dx;
+      final t = redactStart.dy < redactCurrent.dy
+          ? redactStart.dy
+          : redactCurrent.dy;
+      final r = redactStart.dx > redactCurrent.dx
+          ? redactStart.dx
+          : redactCurrent.dx;
+      final b = redactStart.dy > redactCurrent.dy
+          ? redactStart.dy
+          : redactCurrent.dy;
 
       final rect = Rect.fromLTRB(
         l * size.width,
@@ -2763,7 +2812,10 @@ class _ActiveInteractionPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _ActiveInteractionPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _ActiveInteractionPainter oldDelegate) =>
+      oldDelegate.strokeColor != strokeColor ||
+      oldDelegate.strokeWidth != strokeWidth ||
+      oldDelegate.isWhiteout != isWhiteout;
 }
 
 // --- SIGNATURE PAD PAINTER ---
@@ -2771,7 +2823,11 @@ class _SignaturePadPainter extends CustomPainter {
   final List<List<Offset>> strokes;
   final Color color;
 
-  _SignaturePadPainter({required this.strokes, required this.color});
+  _SignaturePadPainter({
+    required this.strokes,
+    required this.color,
+    super.repaint,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -2793,5 +2849,6 @@ class _SignaturePadPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _SignaturePadPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _SignaturePadPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.strokes != strokes;
 }

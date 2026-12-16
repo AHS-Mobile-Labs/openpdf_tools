@@ -1,12 +1,10 @@
 import 'dart:io' show File;
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 import 'package:provider/provider.dart';
 import 'dart:async';
-import 'screens/splash_screen.dart';
 import 'screens/pdf_viewer_screen.dart';
 import 'screens/compress_pdf_screen.dart';
 import 'screens/convert_to_pdf_screen.dart';
@@ -39,23 +37,6 @@ const String _appTitle = AppConfig.appTitle;
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   debugPrint('[main] Flutter binding initialized, starting app initialization');
-  if (PlatformHelper.isMobile) {
-    try {
-      debugPrint(
-        '[main] Requesting file permissions for ${PlatformHelper.platformName}',
-      );
-      final granted = await PlatformFileHandler.requestFilePermissions();
-      if (granted) {
-        debugPrint('[main] File permissions granted successfully');
-      } else {
-        debugPrint(
-          '[main] File permissions denied - app will attempt limited functionality',
-        );
-      }
-    } catch (e) {
-      debugPrint('[main] Error requesting permissions: $e');
-    }
-  }
   final themeService = theme_service.ThemeService();
   try {
     await themeService.initialize();
@@ -90,17 +71,11 @@ class _OpenPDFToolsAppState extends State<OpenPDFToolsApp> {
     debugPrint('[_OpenPDFToolsAppState] initState called');
     WidgetsBinding.instance.addPostFrameCallback((_) {
       debugPrint('[_OpenPDFToolsAppState] addPostFrameCallback triggered');
-      Future.delayed(const Duration(milliseconds: 100), () {
-        _initializePlatformServices();
-      });
+      _initializePlatformServices();
+      if (!kIsWeb && PlatformHelper.isAndroid) {
+        _initAndroidShareHandling();
+      }
     });
-    if (!kIsWeb && PlatformHelper.isAndroid) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        Future.delayed(const Duration(milliseconds: 150), () {
-          _initAndroidShareHandling();
-        });
-      });
-    }
   }
 
   Future<void> _initializePlatformServices() async {
@@ -141,7 +116,7 @@ class _OpenPDFToolsAppState extends State<OpenPDFToolsApp> {
     debugPrint('PDF file received from system: $filePath');
     final resolvedPath = await resolveToRealPath(filePath);
     final file = File(resolvedPath);
-    if (file.existsSync() && resolvedPath.toLowerCase().endsWith('.pdf')) {
+    if (await file.exists() && resolvedPath.toLowerCase().endsWith('.pdf')) {
       _navigatorKey.currentState?.push(
         MaterialPageRoute(builder: (_) => PdfViewerScreen(externalFile: file)),
       );
@@ -205,7 +180,7 @@ class _OpenPDFToolsAppState extends State<OpenPDFToolsApp> {
               child: child!,
             );
           },
-          home: const _SplashAndHomeWrapper(),
+          home: const ResponsiveHomeScreen(),
         );
       },
     );
@@ -223,37 +198,6 @@ class _OpenPDFToolsAppState extends State<OpenPDFToolsApp> {
   }
 }
 
-class _SplashAndHomeWrapper extends StatefulWidget {
-  const _SplashAndHomeWrapper();
-  @override
-  State<_SplashAndHomeWrapper> createState() => _SplashAndHomeWrapperState();
-}
-
-class _SplashAndHomeWrapperState extends State<_SplashAndHomeWrapper> {
-  bool _showSplash = !kIsWeb;
-  @override
-  void initState() {
-    super.initState();
-    if (!kIsWeb) {
-      Future.delayed(const Duration(milliseconds: 900), () {
-        if (mounted) {
-          setState(() {
-            _showSplash = false;
-          });
-        }
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_showSplash) {
-      return const SplashScreen();
-    }
-    return const ResponsiveHomeScreen();
-  }
-}
-
 class ResponsiveHomeScreen extends StatefulWidget {
   const ResponsiveHomeScreen({super.key});
   @override
@@ -266,6 +210,8 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
   late List<ModernNavigationItem> _navigationItems;
   late List<ModernNavigationItem> _mobileNavItems;
   late Map<String, int> _toolIdToIndex;
+  final Map<int, Widget> _cachedDesktopScreens = <int, Widget>{};
+  final Map<int, Widget> _cachedMobileScreens = <int, Widget>{};
 
   @override
   void initState() {
@@ -293,7 +239,7 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
       ModernNavigationItem(
         icon: Icons.home_rounded,
         label: 'Home',
-        screen: DashboardHomeScreen(
+        builder: (_) => DashboardHomeScreen(
           onSelectTool: _handleToolSelected,
           onOpenPdfPath: _openPdfFile,
         ),
@@ -301,29 +247,29 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
       ModernNavigationItem(
         icon: Icons.grid_view_rounded,
         label: 'Tools',
-        screen: AllToolsScreen(onSelectTool: _handleToolSelected),
+        builder: (_) => AllToolsScreen(onSelectTool: _handleToolSelected),
       ),
       ModernNavigationItem(
         icon: Icons.picture_as_pdf_rounded,
         label: 'Viewer',
-        screen: const PdfViewerScreen(),
+        builder: (_) => const PdfViewerScreen(),
       ),
       if (!kIsWeb)
         ModernNavigationItem(
           icon: Icons.history_rounded,
           label: 'History',
-          screen: const HistoryScreen(),
+          builder: (_) => const HistoryScreen(),
         )
       else
         ModernNavigationItem(
           icon: Icons.download_rounded,
           label: 'Downloads',
-          screen: const DownloadsScreen(),
+          builder: (_) => const DownloadsScreen(),
         ),
       ModernNavigationItem(
         icon: Icons.settings_rounded,
         label: 'Settings',
-        screen: const SettingsScreen(),
+        builder: (_) => const SettingsScreen(),
       ),
     ];
 
@@ -332,7 +278,7 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
         icon: Icons.home_rounded,
         label: 'Home',
         section: 'Workspace',
-        screen: DashboardHomeScreen(
+        builder: (_) => DashboardHomeScreen(
           onSelectTool: _handleToolSelected,
           onOpenPdfPath: _openPdfFile,
         ),
@@ -341,87 +287,87 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
         icon: Icons.grid_view_rounded,
         label: 'All Tools',
         section: 'Workspace',
-        screen: AllToolsScreen(onSelectTool: _handleToolSelected),
+        builder: (_) => AllToolsScreen(onSelectTool: _handleToolSelected),
       ),
       ModernNavigationItem(
         icon: Icons.picture_as_pdf_rounded,
         label: 'View PDF',
         section: 'Workspace',
-        screen: const PdfViewerScreen(),
+        builder: (_) => const PdfViewerScreen(),
       ),
       ModernNavigationItem(
         icon: Icons.edit_note_rounded,
         label: 'Edit PDF',
         section: 'Document Tools',
-        screen: const EditPdfScreen(),
+        builder: (_) => const EditPdfScreen(),
       ),
       ModernNavigationItem(
         icon: Icons.call_merge_rounded,
         label: 'Merge PDFs',
         section: 'Document Tools',
-        screen: const MergePdfScreen(),
+        builder: (_) => const MergePdfScreen(),
       ),
       ModernNavigationItem(
         icon: Icons.content_cut_rounded,
         label: 'Split PDF',
         section: 'Document Tools',
-        screen: const SplitPdfScreen(),
+        builder: (_) => const SplitPdfScreen(),
       ),
       ModernNavigationItem(
         icon: Icons.compress_rounded,
         label: 'Compress PDF',
         section: 'Document Tools',
-        screen: const CompressPdfScreen(),
+        builder: (_) => const CompressPdfScreen(),
       ),
       ModernNavigationItem(
         icon: Icons.file_upload_outlined,
         label: 'Convert to PDF',
         section: 'Document Tools',
-        screen: const ConvertToPdfScreen(),
+        builder: (_) => const ConvertToPdfScreen(),
       ),
       ModernNavigationItem(
         icon: Icons.transform_rounded,
         label: 'Export from PDF',
         section: 'Document Tools',
-        screen: const ConvertFromPdfScreen(),
+        builder: (_) => const ConvertFromPdfScreen(),
       ),
       ModernNavigationItem(
         icon: Icons.photo_library_rounded,
         label: 'PDF from Images',
         section: 'Document Tools',
-        screen: const PdfFromImagesScreen(),
+        builder: (_) => const PdfFromImagesScreen(),
       ),
       ModernNavigationItem(
         icon: Icons.draw_rounded,
         label: 'Fill & Sign',
         section: 'Document Tools',
         badge: 'PKCS#7',
-        screen: const SignPdfScreenRefactored(),
+        builder: (_) => const SignPdfScreenRefactored(),
       ),
       ModernNavigationItem(
         icon: Icons.healing_rounded,
         label: 'Repair PDF',
         section: 'Document Tools',
-        screen: const RepairPdfScreen(),
+        builder: (_) => const RepairPdfScreen(),
       ),
       ModernNavigationItem(
         icon: Icons.download_rounded,
         label: 'Downloads',
         section: 'App & Library',
-        screen: const DownloadsScreen(),
+        builder: (_) => const DownloadsScreen(),
       ),
       if (!kIsWeb)
         ModernNavigationItem(
           icon: Icons.history_rounded,
           label: 'History & Favorites',
           section: 'App & Library',
-          screen: const HistoryScreen(),
+          builder: (_) => const HistoryScreen(),
         ),
       ModernNavigationItem(
         icon: Icons.settings_rounded,
         label: 'Settings',
         section: 'App & Library',
-        screen: const SettingsScreen(),
+        builder: (_) => const SettingsScreen(),
       ),
     ];
   }
@@ -440,14 +386,16 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
     }
   }
 
-  void _openPdfFile(String filePath) {
+  Future<void> _openPdfFile(String filePath) async {
     final file = File(filePath);
-    if (kIsWeb || file.existsSync()) {
+    if (kIsWeb || await file.exists()) {
+      if (!mounted) return;
       Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => PdfViewerScreen(externalFile: file)),
       );
     } else {
+      if (!mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('File does not exist')));
@@ -512,16 +460,41 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
     );
   }
 
+  Widget _buildLazyTabChild(
+    BuildContext context,
+    int index,
+    int effectiveIndex,
+    List<ModernNavigationItem> items,
+    Map<int, Widget> cache,
+  ) {
+    if (index == effectiveIndex) {
+      return cache.putIfAbsent(
+        index,
+        () => RepaintBoundary(child: items[index].buildScreen(context)),
+      );
+    }
+    return cache[index] ?? const SizedBox.shrink();
+  }
+
   Widget _buildMobileLayout() {
     final colors = context.appColors;
     final effectiveIndex = _selectedIndex.clamp(0, _mobileNavItems.length - 1);
 
     return Scaffold(
       backgroundColor: colors.bg,
-      extendBody: true,
+      extendBody: false,
       body: IndexedStack(
         index: effectiveIndex,
-        children: _mobileNavItems.map((item) => item.screen).toList(),
+        children: List.generate(
+          _mobileNavItems.length,
+          (index) => _buildLazyTabChild(
+            context,
+            index,
+            effectiveIndex,
+            _mobileNavItems,
+            _cachedMobileScreens,
+          ),
+        ),
       ),
       bottomNavigationBar: ModernBottomNavigation(
         selectedIndex: effectiveIndex,
@@ -559,9 +532,16 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
                 Expanded(
                   child: IndexedStack(
                     index: effectiveIndex,
-                    children: _navigationItems
-                        .map((item) => item.screen)
-                        .toList(),
+                    children: List.generate(
+                      _navigationItems.length,
+                      (index) => _buildLazyTabChild(
+                        context,
+                        index,
+                        effectiveIndex,
+                        _navigationItems,
+                        _cachedDesktopScreens,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -581,18 +561,15 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
     final shortcutLabel =
         (PlatformHelper.isMacOS || PlatformHelper.isIOS) ? '\u2318K' : 'Ctrl+K';
 
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-        child: Container(
-          height: 52,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            color: colors.chrome.withValues(alpha: 0.92),
-            border: Border(bottom: BorderSide(color: colors.divider, width: 1)),
-          ),
-          child: SafeArea(
-            bottom: false,
+    return Container(
+      height: 52,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: colors.chrome,
+        border: Border(bottom: BorderSide(color: colors.divider, width: 1)),
+      ),
+      child: SafeArea(
+        bottom: false,
             child: Row(
               children: [
                 AppBrandLogo(
@@ -796,8 +773,6 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
               ],
             ),
           ),
-        ),
-      ),
-    );
+        );
   }
 }

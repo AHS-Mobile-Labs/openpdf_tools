@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show compute, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -12,6 +12,20 @@ import 'package:openpdf_tools/utils/output_path_helper.dart';
 import 'package:openpdf_tools/utils/platform_helper.dart';
 import 'package:openpdf_tools/utils/web_file_saver.dart';
 import 'package:path/path.dart' as path_util;
+
+Future<Uint8List> _buildPdfFromImagesIsolate(
+  List<Uint8List> imageBytesList,
+) async {
+  final pdf = pw.Document();
+  for (final bytes in imageBytesList) {
+    pdf.addPage(
+      pw.Page(
+        build: (_) => pw.Center(child: pw.Image(pw.MemoryImage(bytes))),
+      ),
+    );
+  }
+  return Uint8List.fromList(await pdf.save());
+}
 
 class PdfFromImagesScreen extends StatefulWidget {
   const PdfFromImagesScreen({super.key});
@@ -25,33 +39,24 @@ class _PdfFromImagesScreenState extends State<PdfFromImagesScreen> {
   bool _isProcessing = false;
   Future<void> pickImages() async {
     try {
-      if (kIsWeb) {
+      if (kIsWeb || PlatformHelper.isMobile) {
         final picker = ImagePicker();
         final picked = await picker.pickMultiImage();
         if (picked.isNotEmpty) {
+          final loadedBytes = <Uint8List>[];
+          final loadedNames = <String>[];
           for (final xfile in picked) {
-            final bytes = await xfile.readAsBytes();
-            setState(() {
-              _imageBytesList.add(bytes);
-              _imageNames.add(xfile.name);
-            });
+            loadedBytes.add(await xfile.readAsBytes());
+            loadedNames.add(xfile.name);
           }
-        }
-        return;
-      }
-      if (PlatformHelper.isMobile) {
-        final picker = ImagePicker();
-        final picked = await picker.pickMultiImage();
-        if (picked.isNotEmpty) {
-          for (final xfile in picked) {
-            final bytes = await xfile.readAsBytes();
-            setState(() {
-              _imageBytesList.add(bytes);
-              _imageNames.add(xfile.name);
-            });
-          }
+          if (!mounted) return;
+          setState(() {
+            _imageBytesList.addAll(loadedBytes);
+            _imageNames.addAll(loadedNames);
+          });
           return;
         }
+        if (kIsWeb) return;
       }
       if (!mounted) return;
       final selected = await showInAppFilePickerMultiple(
@@ -68,13 +73,17 @@ class _PdfFromImagesScreenState extends State<PdfFromImagesScreen> {
         }
         return;
       }
+      final loadedBytes = <Uint8List>[];
+      final loadedNames = <String>[];
       for (final imgPath in selected) {
-        final bytes = await File(imgPath).readAsBytes();
-        setState(() {
-          _imageBytesList.add(bytes);
-          _imageNames.add(path_util.basename(imgPath));
-        });
+        loadedBytes.add(await File(imgPath).readAsBytes());
+        loadedNames.add(path_util.basename(imgPath));
       }
+      if (!mounted) return;
+      setState(() {
+        _imageBytesList.addAll(loadedBytes);
+        _imageNames.addAll(loadedNames);
+      });
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -87,25 +96,20 @@ class _PdfFromImagesScreenState extends State<PdfFromImagesScreen> {
   Future<void> createPdf() async {
     setState(() => _isProcessing = true);
     try {
-      final pdf = pw.Document();
+      final processedImages = <Uint8List>[];
       for (int i = 0; i < _imageBytesList.length; i++) {
         Uint8List bytes = _imageBytesList[i];
         if (!kIsWeb) {
           try {
-            final compressed = await FlutterImageCompress.compressWithList(
+            bytes = await FlutterImageCompress.compressWithList(
               bytes,
               quality: 65,
             );
-            bytes = compressed;
           } catch (_) {}
         }
-        pdf.addPage(
-          pw.Page(
-            build: (_) => pw.Center(child: pw.Image(pw.MemoryImage(bytes))),
-          ),
-        );
+        processedImages.add(bytes);
       }
-      final bytes = await pdf.save();
+      final bytes = await compute(_buildPdfFromImagesIsolate, processedImages);
       if (!mounted) return;
       final action = await showDialog<String>(
         context: context,
@@ -354,6 +358,8 @@ class _PdfFromImagesScreenState extends State<PdfFromImagesScreen> {
                                 _imageBytesList[i],
                                 width: 48,
                                 height: 48,
+                                cacheWidth: 144,
+                                filterQuality: FilterQuality.low,
                                 fit: BoxFit.cover,
                               ),
                             ),

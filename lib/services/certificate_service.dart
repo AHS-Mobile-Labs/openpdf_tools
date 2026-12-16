@@ -58,7 +58,7 @@ class CertificateService {
   static Future<CertificateValidationResult> validateCertificateFile(
     File certificateFile,
   ) async {
-    if (!certificateFile.existsSync()) {
+    if (!await certificateFile.exists()) {
       return CertificateValidationResult(
         isValid: false,
         isExpired: false,
@@ -110,7 +110,7 @@ class CertificateService {
     File certificateFile,
     String password,
   ) async {
-    if (!certificateFile.existsSync()) return null;
+    if (!await certificateFile.exists()) return null;
     final fileBytes = await certificateFile.readAsBytes();
     final fileName = p.basename(certificateFile.path);
     return parseCertificateFromBytes(
@@ -140,7 +140,7 @@ class CertificateService {
     File certificateFile,
     String password,
   ) async {
-    if (!certificateFile.existsSync()) return false;
+    if (!await certificateFile.exists()) return false;
     final fileBytes = await certificateFile.readAsBytes();
     return verifyCertificatePasswordFromBytes(
       fileBytes: fileBytes,
@@ -198,14 +198,25 @@ class CertificateService {
     }
   }
 
+  static const List<int> _pemPrefix = [
+    0x2D, 0x2D, 0x2D, 0x2D, 0x2D, // -----
+    0x42, 0x45, 0x47, 0x49, 0x4E, // BEGIN
+  ];
+
   static bool _isBinaryDataValid(Uint8List data) {
     if (data.isEmpty) return false;
     // PKCS#12: starts with 0x30 (ASN.1 SEQUENCE)
     final hasP12Marker = data[0] == 0x30;
     // PEM: text starts with "-----BEGIN"
-    final isPem =
-        data.length > 10 &&
-        String.fromCharCodes(data.sublist(0, 10)).startsWith('-----BEGIN');
+    var isPem = data.length >= _pemPrefix.length;
+    if (isPem) {
+      for (var i = 0; i < _pemPrefix.length; i++) {
+        if (data[i] != _pemPrefix[i]) {
+          isPem = false;
+          break;
+        }
+      }
+    }
     return hasP12Marker || isPem;
   }
 

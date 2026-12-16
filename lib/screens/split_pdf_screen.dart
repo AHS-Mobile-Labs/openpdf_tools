@@ -50,7 +50,9 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
       int pageCount = 0;
       if (kIsWeb) {
         if (picked.bytes == null) return;
-        pageCount = PdfManipulationService.getPageCountFromBytes(picked.bytes!);
+        pageCount = await PdfManipulationService.getPageCountFromBytesAsync(
+          picked.bytes!,
+        );
       } else if (picked.path != null) {
         pageCount = await PdfManipulationService.getPageCount(picked.path!);
       }
@@ -218,9 +220,18 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
           ),
         );
       }
+      int totalBytes = 0;
+      for (final f in savedFiles) {
+        try {
+          final file = File(f.workingPath);
+          if (await file.exists()) {
+            totalBytes += await file.length();
+          }
+        } catch (_) {}
+      }
       if (!mounted) return;
       setState(() => _isProcessing = false);
-      _showSuccessDialog(savedFiles);
+      _showSuccessDialog(savedFiles, totalFileBytes: totalBytes);
     } catch (e) {
       if (!mounted) return;
       String errorMessage = 'Failed to split PDF: $e';
@@ -268,22 +279,14 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
   void _showSuccessDialog(
     List<ExportedFile> savedFiles, {
     List<Uint8List>? webBytesList,
+    int? totalFileBytes,
   }) {
     final firstFile = savedFiles.first;
     final colors = context.appColors;
-    int totalBytes = 0;
+    int totalBytes = totalFileBytes ?? 0;
     if (webBytesList != null) {
       for (final b in webBytesList) {
         totalBytes += b.length;
-      }
-    } else {
-      for (final f in savedFiles) {
-        try {
-          final file = File(f.workingPath);
-          if (file.existsSync()) {
-            totalBytes += file.lengthSync();
-          }
-        } catch (_) {}
       }
     }
     final sizeDisplay = totalBytes > 0

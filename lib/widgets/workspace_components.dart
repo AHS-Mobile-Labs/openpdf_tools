@@ -273,31 +273,43 @@ class HeroDropZone extends StatefulWidget {
 }
 
 class _HeroDropZoneState extends State<HeroDropZone> {
-  bool _isHovered = false;
+  final ValueNotifier<bool> _hovered = ValueNotifier<bool>(false);
+
+  @override
+  void dispose() {
+    _hovered.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
 
     return MouseRegion(
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
-      child: AnimatedContainer(
-        duration: PremiumMotion.quick,
-        curve: PremiumMotion.curve,
-        width: double.infinity,
-        padding: EdgeInsets.all(widget.isCompact ? 16 : 24),
-        decoration: BoxDecoration(
-          color: _isHovered ? colors.surfaceHover : colors.surface,
-          borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
-          border: Border.all(
-            color: _isHovered
-                ? colors.primary.withValues(alpha: 0.55)
-                : colors.divider,
-            width: 1,
-          ),
-          boxShadow: PremiumShadows.subtleCard(colors.isDark),
-        ),
+      onEnter: (_) => _hovered.value = true,
+      onExit: (_) => _hovered.value = false,
+      child: ValueListenableBuilder<bool>(
+        valueListenable: _hovered,
+        builder: (context, isHovered, child) {
+          return AnimatedContainer(
+            duration: PremiumMotion.quick,
+            curve: PremiumMotion.curve,
+            width: double.infinity,
+            padding: EdgeInsets.all(widget.isCompact ? 16 : 24),
+            decoration: BoxDecoration(
+              color: isHovered ? colors.surfaceHover : colors.surface,
+              borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
+              border: Border.all(
+                color: isHovered
+                    ? colors.primary.withValues(alpha: 0.55)
+                    : colors.divider,
+                width: 1,
+              ),
+              boxShadow: PremiumShadows.subtleCard(colors.isDark),
+            ),
+            child: child,
+          );
+        },
         child: LayoutBuilder(
           builder: (context, constraints) {
             final stackAction = constraints.maxWidth < 480;
@@ -459,139 +471,154 @@ class ToolCard extends StatefulWidget {
 }
 
 class _ToolCardState extends State<ToolCard> {
-  bool _isHovered = false;
+  final ValueNotifier<bool> _hovered = ValueNotifier<bool>(false);
+
+  @override
+  void dispose() {
+    _hovered.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
 
     return MouseRegion(
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
+      onEnter: (_) => _hovered.value = true,
+      onExit: (_) => _hovered.value = false,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: widget.onTap,
           borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
-          child: AnimatedContainer(
-            duration: PremiumMotion.quick,
-            curve: PremiumMotion.curve,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: _isHovered ? colors.surfaceHover : colors.surface,
-              borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
-              border: Border.all(
-                color: _isHovered
-                    ? colors.accent.withValues(alpha: 0.45)
-                    : colors.divider,
-                width: 1,
-              ),
-              boxShadow: PremiumShadows.subtleCard(colors.isDark),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
+          child: ValueListenableBuilder<bool>(
+            valueListenable: _hovered,
+            builder: (context, isHovered, _) {
+              return AnimatedContainer(
+                duration: PremiumMotion.quick,
+                curve: PremiumMotion.curve,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: isHovered ? colors.surfaceHover : colors.surface,
+                  borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
+                  border: Border.all(
+                    color: isHovered
+                        ? colors.accent.withValues(alpha: 0.45)
+                        : colors.divider,
+                    width: 1,
+                  ),
+                  boxShadow: PremiumShadows.subtleCard(colors.isDark),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        color: _isHovered
-                            ? colors.accentSoft
-                            : colors.surfaceSecondary,
-                        borderRadius: BorderRadius.circular(
-                          PremiumSpacing.radiusSm,
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: isHovered
+                                ? colors.accentSoft
+                                : colors.surfaceSecondary,
+                            borderRadius: BorderRadius.circular(
+                              PremiumSpacing.radiusSm,
+                            ),
+                          ),
+                          child: Icon(
+                            widget.tool.icon,
+                            size: 18,
+                            color: isHovered
+                                ? colors.accent
+                                : colors.textSecondary,
+                          ),
                         ),
-                      ),
-                      child: Icon(
-                        widget.tool.icon,
-                        size: 18,
-                        color: _isHovered
-                            ? colors.accent
-                            : colors.textSecondary,
-                      ),
-                    ),
-                    if (widget.tool.badge != null) ...[
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: colors.surfaceSecondary,
-                              borderRadius: BorderRadius.circular(
-                                PremiumSpacing.radiusXs,
-                              ),
-                            ),
-                            child: Text(
-                              widget.tool.badge!,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w500,
-                                fontFeatures: PremiumTypography.tabular,
-                                color: colors.textTertiary,
+                        if (widget.tool.badge != null) ...[
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: colors.surfaceSecondary,
+                                  borderRadius: BorderRadius.circular(
+                                    PremiumSpacing.radiusXs,
+                                  ),
+                                ),
+                                child: Text(
+                                  widget.tool.badge!,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w500,
+                                    fontFeatures: PremiumTypography.tabular,
+                                    color: colors.textTertiary,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      widget.tool.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.1,
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Expanded(
+                      child: Text(
+                        widget.tool.description,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          height: 1.35,
+                          color: colors.textSecondary,
                         ),
                       ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  widget.tool.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.1,
-                    color: colors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Expanded(
-                  child: Text(
-                    widget.tool.description,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.35,
-                      color: colors.textSecondary,
                     ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Text(
-                      'Launch',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: _isHovered ? colors.accent : colors.textTertiary,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Icon(
-                      Icons.arrow_forward_rounded,
-                      size: 13,
-                      color: _isHovered ? colors.accent : colors.textTertiary,
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Text(
+                          'Launch',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: isHovered
+                                ? colors.accent
+                                : colors.textTertiary,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.arrow_forward_rounded,
+                          size: 13,
+                          color: isHovered
+                              ? colors.accent
+                              : colors.textTertiary,
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
-            ),
+              );
+            },
           ),
         ),
       ),
@@ -616,6 +643,7 @@ class RecentFilesSection extends StatefulWidget {
 class _RecentFilesSectionState extends State<RecentFilesSection> {
   late Future<List<HistoryItem>> _historyFuture;
   Set<String> _favorites = {};
+  final Map<String, String> _sizeCache = {};
 
   @override
   void initState() {
@@ -624,16 +652,46 @@ class _RecentFilesSectionState extends State<RecentFilesSection> {
   }
 
   void _loadHistory() {
-    setState(() {
-      _historyFuture = FileHistoryService.getHistory();
-    });
-    FileHistoryService.getFavorites().then((favs) {
+    final future = FileHistoryService.getHistory();
+    _historyFuture = future;
+    Future.wait([
+      future,
+      FileHistoryService.getFavorites(),
+    ]).then((results) async {
+      final items = (results[0] as List<HistoryItem>).take(4).toList();
+      final favs = results[1] as List<String>;
+      final sizes = <String, String>{};
+      if (!kIsWeb) {
+        await Future.wait(
+          items.map((item) async {
+            sizes[item.filePath] = await _computeItemSize(item.filePath);
+          }),
+        );
+      }
       if (mounted) {
         setState(() {
           _favorites = Set.from(favs);
+          _sizeCache
+            ..clear()
+            ..addAll(sizes);
         });
       }
     });
+  }
+
+  Future<String> _computeItemSize(String filePath) async {
+    try {
+      final file = File(filePath);
+      if (await file.exists()) {
+        final sizeInBytes = await file.length();
+        if (sizeInBytes < 1024) return '$sizeInBytes B';
+        if (sizeInBytes < 1024 * 1024) {
+          return '${(sizeInBytes / 1024).toStringAsFixed(1)} KB';
+        }
+        return '${(sizeInBytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+      }
+    } catch (_) {}
+    return '';
   }
 
   void _toggleFavorite(String path) async {
@@ -651,23 +709,12 @@ class _RecentFilesSectionState extends State<RecentFilesSection> {
 
   void _removeItem(String path) async {
     await FileHistoryService.removeFromHistory(path);
-    _loadHistory();
+    if (mounted) {
+      setState(_loadHistory);
+    }
   }
 
-  String _formatItemSize(String filePath) {
-    try {
-      final file = File(filePath);
-      if (!kIsWeb && file.existsSync()) {
-        final sizeInBytes = file.lengthSync();
-        if (sizeInBytes < 1024) return '$sizeInBytes B';
-        if (sizeInBytes < 1024 * 1024) {
-          return '${(sizeInBytes / 1024).toStringAsFixed(1)} KB';
-        }
-        return '${(sizeInBytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-      }
-    } catch (_) {}
-    return '';
-  }
+  String _formatItemSize(String filePath) => _sizeCache[filePath] ?? '';
 
   @override
   Widget build(BuildContext context) {

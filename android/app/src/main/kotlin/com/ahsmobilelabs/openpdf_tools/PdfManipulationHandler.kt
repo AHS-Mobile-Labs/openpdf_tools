@@ -24,17 +24,21 @@ import org.apache.pdfbox.pdmodel.encryption.AccessPermission
 import org.apache.pdfbox.pdmodel.encryption.StandardProtectionPolicy
 import org.apache.pdfbox.pdmodel.font.PDType1Font
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts
+import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject
 import org.apache.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState
 import org.apache.pdfbox.text.PDFTextStripper
 import org.apache.pdfbox.util.Matrix
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.util.concurrent.Executors
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 class PdfManipulationHandler(private val context: Context) {
 
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val workerExecutor = Executors.newFixedThreadPool(3)
 
     fun handleMethodCall(call: MethodCall, result: MethodChannel.Result) {
         try {
@@ -71,7 +75,7 @@ class PdfManipulationHandler(private val context: Context) {
         val outputPath = call.argument<String>("outputPath")
             ?: return result.error("INVALID_ARGS", "outputPath required", null)
 
-        Thread {
+        workerExecutor.execute {
             var merged: PDDocument? = null
             val sourceDocs = mutableListOf<PDDocument>()
             try {
@@ -97,7 +101,7 @@ class PdfManipulationHandler(private val context: Context) {
                 try { merged?.close() } catch (_: Exception) {}
                 sourceDocs.forEach { try { it.close() } catch (_: Exception) {} }
             }
-        }.start()
+        }
     }
 
     // ─── SPLIT ───────────────────────────────────────────────────────────────
@@ -108,7 +112,7 @@ class PdfManipulationHandler(private val context: Context) {
         val outputDir = call.argument<String>("outputDir")
             ?: return result.error("INVALID_ARGS", "outputDir required", null)
 
-        Thread {
+        workerExecutor.execute {
             try {
                 File(outputDir).mkdirs()
                 val outputPaths = mutableListOf<String>()
@@ -129,7 +133,7 @@ class PdfManipulationHandler(private val context: Context) {
             } catch (e: Throwable) {
                 mainHandler.post { result.error("SPLIT_FAILED", e.message, e.stackTraceToString()) }
             }
-        }.start()
+        }
     }
 
     private fun splitPdfRange(call: MethodCall, result: MethodChannel.Result) {
@@ -138,7 +142,7 @@ class PdfManipulationHandler(private val context: Context) {
         val startPage  = call.argument<Int>("startPage") ?: 1
         val endPage    = call.argument<Int>("endPage")   ?: 1
 
-        Thread {
+        workerExecutor.execute {
             try {
                 Loader.loadPDF(File(inputPath)).use { doc ->
                     PDDocument().use { rangeDoc ->
@@ -159,7 +163,7 @@ class PdfManipulationHandler(private val context: Context) {
             } catch (e: Throwable) {
                 mainHandler.post { result.error("SPLIT_RANGE_FAILED", e.message, e.stackTraceToString()) }
             }
-        }.start()
+        }
     }
 
     // ─── COMPRESS ────────────────────────────────────────────────────────────
@@ -171,21 +175,15 @@ class PdfManipulationHandler(private val context: Context) {
             ?: return result.error("INVALID_ARGS", "outputPath is required", null)
         val quality = call.argument<Int>("quality") ?: 60
 
-        Thread {
+        workerExecutor.execute {
             try {
                 val inputFile = File(inputPath)
                 if (!inputFile.exists()) {
                     mainHandler.post { result.error("COMPRESS_FAILED", "Input file not found: $inputPath", null) }
-                    return@Thread
+                    return@execute
                 }
 
                 ensureParentDir(outputPath)
-
-                // Render each page as a compressed JPEG bitmap, then rebuild a new PDF
-                // using Android-native APIs only (no PDFBox AWT dependencies).
-                val pfd = ParcelFileDescriptor.open(inputFile, ParcelFileDescriptor.MODE_READ_ONLY)
-                val renderer = PdfRenderer(pfd)
-                val pageCount = renderer.pageCount
 
                 val jpegQuality = quality.coerceIn(30, 90)
                 val dpiScale = when {
@@ -194,51 +192,59 @@ class PdfManipulationHandler(private val context: Context) {
                     else -> 2.0f            // print quality
                 }
 
-                val newPdfDoc = android.graphics.pdf.PdfDocument()
+                val jpegStream = ByteArrayOutputStream(64 * 1024)
+                ParcelFileDescriptor.open(inputFile, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                    PdfRenderer(pfd).use { renderer ->
+                        PDDocument().use { newPdfDoc ->
+                            for (i in 0 until renderer.pageCount) {
+                                val pageWidth: Float
+                                val pageHeight: Float
+                                val jpegBytes: ByteArray
+                                renderer.openPage(i).use { page ->
+                                    pageWidth = page.width.toFloat()
+                                    pageHeight = page.height.toFloat()
+                                    val renderWidth = (page.width * dpiScale).toInt().coerceAtLeast(1)
+                                    val renderHeight = (page.height * dpiScale).toInt().coerceAtLeast(1)
 
-                for (i in 0 until pageCount) {
-                    val page = renderer.openPage(i)
-                    val pageWidth = page.width
-                    val pageHeight = page.height
-                    val renderWidth = (pageWidth * dpiScale).toInt()
-                    val renderHeight = (pageHeight * dpiScale).toInt()
+                                    val bitmap = Bitmap.createBitmap(
+                                        renderWidth,
+                                        renderHeight,
+                                        Bitmap.Config.ARGB_8888
+                                    )
+                                    try {
+                                        val canvas = Canvas(bitmap)
+                                        canvas.drawColor(Color.WHITE)
+                                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
 
-                    // Render page to bitmap
-                    val bitmap = Bitmap.createBitmap(renderWidth, renderHeight, Bitmap.Config.ARGB_8888)
-                    val canvas = Canvas(bitmap)
-                    canvas.drawColor(Color.WHITE)
-                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
-                    page.close()
+                                        jpegStream.reset()
+                                        bitmap.compress(Bitmap.CompressFormat.JPEG, jpegQuality, jpegStream)
+                                        jpegBytes = jpegStream.toByteArray()
+                                    } finally {
+                                        bitmap.recycle()
+                                    }
+                                }
 
-                    // Compress through JPEG to reduce size
-                    val jpegStream = java.io.ByteArrayOutputStream()
-                    bitmap.compress(Bitmap.CompressFormat.JPEG, jpegQuality, jpegStream)
-                    bitmap.recycle()
-                    val jpegBytes = jpegStream.toByteArray()
-                    val compressedBitmap = android.graphics.BitmapFactory.decodeByteArray(jpegBytes, 0, jpegBytes.size)
-
-                    // Write compressed bitmap to new PDF page
-                    val pageInfo = android.graphics.pdf.PdfDocument.PageInfo.Builder(pageWidth, pageHeight, i + 1).create()
-                    val pdfPage = newPdfDoc.startPage(pageInfo)
-                    val destRect = android.graphics.RectF(0f, 0f, pageWidth.toFloat(), pageHeight.toFloat())
-                    pdfPage.canvas.drawBitmap(compressedBitmap, null, destRect, null)
-                    newPdfDoc.finishPage(pdfPage)
-                    compressedBitmap.recycle()
+                                val outPage = PDPage(PDRectangle(pageWidth, pageHeight))
+                                newPdfDoc.addPage(outPage)
+                                val pdImage = PDImageXObject.createFromByteArray(
+                                    newPdfDoc,
+                                    jpegBytes,
+                                    "page_${i + 1}.jpg"
+                                )
+                                PDPageContentStream(newPdfDoc, outPage).use { cs ->
+                                    cs.drawImage(pdImage, 0f, 0f, pageWidth, pageHeight)
+                                }
+                            }
+                            newPdfDoc.save(outputPath)
+                        }
+                    }
                 }
-
-                renderer.close()
-                pfd.close()
-
-                FileOutputStream(outputPath).use { fos ->
-                    newPdfDoc.writeTo(fos)
-                }
-                newPdfDoc.close()
 
                 mainHandler.post { result.success(outputPath) }
             } catch (e: Throwable) {
                 mainHandler.post { result.error("COMPRESS_FAILED", e.message ?: "Unknown error", null) }
             }
-        }.start()
+        }
     }
 
     // ─── EXTRACT TEXT ─────────────────────────────────────────────────────────
@@ -249,18 +255,18 @@ class PdfManipulationHandler(private val context: Context) {
         val outputPath = call.argument<String>("outputPath")
             ?: return result.error("INVALID_ARGS", "outputPath is required", null)
 
-        Thread {
+        workerExecutor.execute {
             try {
-                val doc = Loader.loadPDF(File(inputPath))
-                val text = PDFTextStripper().getText(doc)
-                doc.close()
+                val text = Loader.loadPDF(File(inputPath)).use { doc ->
+                    PDFTextStripper().getText(doc)
+                }
                 ensureParentDir(outputPath)
                 File(outputPath).writeText(text)
                 mainHandler.post { result.success(outputPath) }
             } catch (e: Throwable) {
                 mainHandler.post { result.error("EXTRACT_TEXT_FAILED", e.message, null) }
             }
-        }.start()
+        }
     }
 
     // ─── PDF TO IMAGES ────────────────────────────────────────────────────────
@@ -273,11 +279,9 @@ class PdfManipulationHandler(private val context: Context) {
         val format = call.argument<String>("format") ?: "png"
         val quality = call.argument<Int>("quality") ?: 150
 
-        Thread {
+        workerExecutor.execute {
             try {
                 val file = File(inputPath)
-                val pfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
-                val renderer = PdfRenderer(pfd)
                 val outputPaths = mutableListOf<String>()
                 val ts = System.currentTimeMillis()
                 val outDirFile = File(outputDir).also { it.mkdirs() }
@@ -286,33 +290,35 @@ class PdfManipulationHandler(private val context: Context) {
                     Bitmap.CompressFormat.JPEG else Bitmap.CompressFormat.PNG
                 val ext = if (format.lowercase() == "jpg" || format.lowercase() == "jpeg") "jpg" else "png"
 
-                for (i in 0 until renderer.pageCount) {
-                    val page = renderer.openPage(i)
-                    val scale = quality / 72f
-                    val width = (page.width * scale).toInt()
-                    val height = (page.height * scale).toInt()
-                    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-
-                    val canvas = Canvas(bitmap)
-                    canvas.drawColor(Color.WHITE)
-
-                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                    page.close()
-
-                    val outPath = "${outDirFile.absolutePath}/page_${i + 1}_$ts.$ext"
-                    FileOutputStream(outPath).use { fos ->
-                        bitmap.compress(compressFormat, 85, fos)
+                ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                    PdfRenderer(pfd).use { renderer ->
+                        val scale = quality / 72f
+                        for (i in 0 until renderer.pageCount) {
+                            val outPath = "${outDirFile.absolutePath}/page_${i + 1}_$ts.$ext"
+                            renderer.openPage(i).use { page ->
+                                val width = (page.width * scale).toInt().coerceAtLeast(1)
+                                val height = (page.height * scale).toInt().coerceAtLeast(1)
+                                val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                                try {
+                                    val canvas = Canvas(bitmap)
+                                    canvas.drawColor(Color.WHITE)
+                                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                                    FileOutputStream(outPath).buffered().use { fos ->
+                                        bitmap.compress(compressFormat, 85, fos)
+                                    }
+                                } finally {
+                                    bitmap.recycle()
+                                }
+                            }
+                            outputPaths.add(outPath)
+                        }
                     }
-                    bitmap.recycle()
-                    outputPaths.add(outPath)
                 }
-                renderer.close()
-                pfd.close()
                 mainHandler.post { result.success(outputPaths) }
             } catch (e: Throwable) {
                 mainHandler.post { result.error("PDF_TO_IMAGES_FAILED", e.message, null) }
             }
-        }.start()
+        }
     }
 
     // ─── ZIP DIRECTORY ────────────────────────────────────────────────────────
@@ -323,14 +329,14 @@ class PdfManipulationHandler(private val context: Context) {
         val outputPath = call.argument<String>("outputPath")
             ?: return result.error("INVALID_ARGS", "outputPath is required", null)
 
-        Thread {
+        workerExecutor.execute {
             try {
                 ensureParentDir(outputPath)
-                ZipOutputStream(FileOutputStream(outputPath)).use { zos ->
+                ZipOutputStream(FileOutputStream(outputPath).buffered()).use { zos ->
                     File(inputDir).walkTopDown().filter { it.isFile }.forEach { file ->
                         val entry = ZipEntry(file.name)
                         zos.putNextEntry(entry)
-                        file.inputStream().use { it.copyTo(zos) }
+                        file.inputStream().buffered().use { it.copyTo(zos) }
                         zos.closeEntry()
                     }
                 }
@@ -338,7 +344,7 @@ class PdfManipulationHandler(private val context: Context) {
             } catch (e: Throwable) {
                 mainHandler.post { result.error("ZIP_FAILED", e.message, null) }
             }
-        }.start()
+        }
     }
 
     // ─── ENCRYPT PDF ──────────────────────────────────────────────────────────
@@ -351,20 +357,20 @@ class PdfManipulationHandler(private val context: Context) {
         val userPassword = call.argument<String>("userPassword") ?: "user"
         val ownerPassword = call.argument<String>("ownerPassword") ?: "owner"
 
-        Thread {
+        workerExecutor.execute {
             try {
-                val doc = Loader.loadPDF(File(inputPath))
-                val policy = StandardProtectionPolicy(ownerPassword, userPassword, AccessPermission())
-                policy.encryptionKeyLength = 256
-                doc.protect(policy)
-                ensureParentDir(outputPath)
-                doc.save(outputPath)
-                doc.close()
+                Loader.loadPDF(File(inputPath)).use { doc ->
+                    val policy = StandardProtectionPolicy(ownerPassword, userPassword, AccessPermission())
+                    policy.encryptionKeyLength = 256
+                    doc.protect(policy)
+                    ensureParentDir(outputPath)
+                    doc.save(outputPath)
+                }
                 mainHandler.post { result.success(outputPath) }
             } catch (e: Throwable) {
                 mainHandler.post { result.error("ENCRYPT_FAILED", e.message, null) }
             }
-        }.start()
+        }
     }
 
     // ─── CREATE PDF/A ─────────────────────────────────────────────────────────
@@ -375,17 +381,17 @@ class PdfManipulationHandler(private val context: Context) {
         val outputPath = call.argument<String>("outputPath")
             ?: return result.error("INVALID_ARGS", "outputPath is required", null)
 
-        Thread {
+        workerExecutor.execute {
             try {
-                val doc = Loader.loadPDF(File(inputPath))
-                ensureParentDir(outputPath)
-                doc.save(outputPath)
-                doc.close()
+                Loader.loadPDF(File(inputPath)).use { doc ->
+                    ensureParentDir(outputPath)
+                    doc.save(outputPath)
+                }
                 mainHandler.post { result.success(outputPath) }
             } catch (e: Throwable) {
                 mainHandler.post { result.error("PDFA_FAILED", e.message, null) }
             }
-        }.start()
+        }
     }
 
     // ─── GET PAGE COUNT ───────────────────────────────────────────────────────
@@ -394,16 +400,16 @@ class PdfManipulationHandler(private val context: Context) {
         val inputPath = call.argument<String>("inputPath")
             ?: return result.error("INVALID_ARGS", "inputPath is required", null)
 
-        Thread {
+        workerExecutor.execute {
             try {
-                val doc = Loader.loadPDF(File(inputPath))
-                val count = doc.numberOfPages
-                doc.close()
+                val count = Loader.loadPDF(File(inputPath)).use { doc ->
+                    doc.numberOfPages
+                }
                 mainHandler.post { result.success(count) }
             } catch (e: Throwable) {
                 mainHandler.post { result.error("PAGE_COUNT_FAILED", e.message, null) }
             }
-        }.start()
+        }
     }
 
     // ─── ROTATE PDF ───────────────────────────────────────────────────────────
@@ -415,20 +421,20 @@ class PdfManipulationHandler(private val context: Context) {
             ?: return result.error("INVALID_ARGS", "outputPath is required", null)
         val angle = call.argument<Int>("angle") ?: 90
 
-        Thread {
+        workerExecutor.execute {
             try {
-                val doc = Loader.loadPDF(File(inputPath))
-                for (page in doc.pages.toList()) {
-                    page.rotation = (page.rotation + angle) % 360
+                Loader.loadPDF(File(inputPath)).use { doc ->
+                    for (page in doc.pages.toList()) {
+                        page.rotation = (page.rotation + angle) % 360
+                    }
+                    ensureParentDir(outputPath)
+                    doc.save(outputPath)
                 }
-                ensureParentDir(outputPath)
-                doc.save(outputPath)
-                doc.close()
                 mainHandler.post { result.success(outputPath) }
             } catch (e: Throwable) {
                 mainHandler.post { result.error("ROTATE_FAILED", e.message, null) }
             }
-        }.start()
+        }
     }
 
     // ─── ADD TEXT ─────────────────────────────────────────────────────────────
@@ -443,30 +449,30 @@ class PdfManipulationHandler(private val context: Context) {
         val x = call.argument<Double>("x")?.toFloat() ?: 50f
         val y = call.argument<Double>("y")?.toFloat() ?: 700f
 
-        Thread {
+        workerExecutor.execute {
             try {
-                val doc  = Loader.loadPDF(File(inputPath))
-                val font = PDType1Font(Standard14Fonts.FontName.HELVETICA)
-                val page = doc.pages.toList().firstOrNull()
-                if (page != null) {
-                    PDPageContentStream(
-                        doc, page, PDPageContentStream.AppendMode.APPEND, true
-                    ).use { cs ->
-                        cs.beginText()
-                        cs.setFont(font, fontSize)
-                        cs.newLineAtOffset(x, y)
-                        cs.showText(text)
-                        cs.endText()
+                Loader.loadPDF(File(inputPath)).use { doc ->
+                    val font = PDType1Font(Standard14Fonts.FontName.HELVETICA)
+                    val page = doc.pages.toList().firstOrNull()
+                    if (page != null) {
+                        PDPageContentStream(
+                            doc, page, PDPageContentStream.AppendMode.APPEND, true
+                        ).use { cs ->
+                            cs.beginText()
+                            cs.setFont(font, fontSize)
+                            cs.newLineAtOffset(x, y)
+                            cs.showText(text)
+                            cs.endText()
+                        }
                     }
+                    ensureParentDir(outputPath)
+                    doc.save(outputPath)
                 }
-                ensureParentDir(outputPath)
-                doc.save(outputPath)
-                doc.close()
                 mainHandler.post { result.success(outputPath) }
             } catch (e: Throwable) {
                 mainHandler.post { result.error("ADD_TEXT_FAILED", e.message, null) }
             }
-        }.start()
+        }
     }
 
     // ─── ADD WATERMARK ────────────────────────────────────────────────────────
@@ -480,42 +486,42 @@ class PdfManipulationHandler(private val context: Context) {
         val fontSize = call.argument<Double>("fontSize")?.toFloat() ?: 48f
         val opacity = call.argument<Double>("opacity")?.toFloat() ?: 0.3f
 
-        Thread {
+        workerExecutor.execute {
             try {
-                val doc  = Loader.loadPDF(File(inputPath))
-                val font = PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD)
+                Loader.loadPDF(File(inputPath)).use { doc ->
+                    val font = PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD)
 
-                for (page in doc.pages.toList()) {
-                    val mediaBox = page.mediaBox
-                    val centerX  = mediaBox.width  / 2f
-                    val centerY  = mediaBox.height / 2f
-                    val gs = PDExtendedGraphicsState()
-                    gs.nonStrokingAlphaConstant = opacity
+                    for (page in doc.pages.toList()) {
+                        val mediaBox = page.mediaBox
+                        val centerX  = mediaBox.width  / 2f
+                        val centerY  = mediaBox.height / 2f
+                        val gs = PDExtendedGraphicsState()
+                        gs.nonStrokingAlphaConstant = opacity
 
-                    PDPageContentStream(
-                        doc, page, PDPageContentStream.AppendMode.APPEND, true
-                    ).use { cs ->
-                        cs.saveGraphicsState()
-                        cs.setGraphicsStateParameters(gs)
-                        cs.beginText()
-                        cs.setFont(font, fontSize)
-                        val rad  = Math.toRadians(45.0)
-                        val cosA = Math.cos(rad).toFloat()
-                        val sinA = Math.sin(rad).toFloat()
-                        cs.setTextMatrix(Matrix(cosA, sinA, -sinA, cosA, centerX - 80f, centerY))
-                        cs.showText(text)
-                        cs.endText()
-                        cs.restoreGraphicsState()
+                        PDPageContentStream(
+                            doc, page, PDPageContentStream.AppendMode.APPEND, true
+                        ).use { cs ->
+                            cs.saveGraphicsState()
+                            cs.setGraphicsStateParameters(gs)
+                            cs.beginText()
+                            cs.setFont(font, fontSize)
+                            val rad  = Math.toRadians(45.0)
+                            val cosA = Math.cos(rad).toFloat()
+                            val sinA = Math.sin(rad).toFloat()
+                            cs.setTextMatrix(Matrix(cosA, sinA, -sinA, cosA, centerX - 80f, centerY))
+                            cs.showText(text)
+                            cs.endText()
+                            cs.restoreGraphicsState()
+                        }
                     }
+                    ensureParentDir(outputPath)
+                    doc.save(outputPath)
                 }
-                ensureParentDir(outputPath)
-                doc.save(outputPath)
-                doc.close()
                 mainHandler.post { result.success(outputPath) }
             } catch (e: Throwable) {
                 mainHandler.post { result.error("WATERMARK_FAILED", e.message, null) }
             }
-        }.start()
+        }
     }
 
     // ─── CROP PDF ─────────────────────────────────────────────────────────────
@@ -530,21 +536,21 @@ class PdfManipulationHandler(private val context: Context) {
         val right = call.argument<Double>("right")?.toFloat() ?: 612f
         val top = call.argument<Double>("top")?.toFloat() ?: 792f
 
-        Thread {
+        workerExecutor.execute {
             try {
-                val doc = Loader.loadPDF(File(inputPath))
-                val cropBox = PDRectangle(left, bottom, right - left, top - bottom)
-                for (page in doc.pages.toList()) {
-                    page.cropBox = cropBox
+                Loader.loadPDF(File(inputPath)).use { doc ->
+                    val cropBox = PDRectangle(left, bottom, right - left, top - bottom)
+                    for (page in doc.pages.toList()) {
+                        page.cropBox = cropBox
+                    }
+                    ensureParentDir(outputPath)
+                    doc.save(outputPath)
                 }
-                ensureParentDir(outputPath)
-                doc.save(outputPath)
-                doc.close()
                 mainHandler.post { result.success(outputPath) }
             } catch (e: Throwable) {
                 mainHandler.post { result.error("CROP_FAILED", e.message, null) }
             }
-        }.start()
+        }
     }
 
     // ─── CHANGE BACKGROUND COLOR ──────────────────────────────────────────────
@@ -556,42 +562,42 @@ class PdfManipulationHandler(private val context: Context) {
             ?: return result.error("INVALID_ARGS", "outputPath is required", null)
         val hexColor = call.argument<String>("hexColor") ?: "#FFFFFF"
 
-        Thread {
+        workerExecutor.execute {
             try {
-                val doc = Loader.loadPDF(File(inputPath))
-                val color = Color.parseColor(hexColor)
-                val r = Color.red(color) / 255f
-                val g = Color.green(color) / 255f
-                val b = Color.blue(color) / 255f
+                Loader.loadPDF(File(inputPath)).use { doc ->
+                    val color = Color.parseColor(hexColor)
+                    val r = Color.red(color) / 255f
+                    val g = Color.green(color) / 255f
+                    val b = Color.blue(color) / 255f
 
-                for (page in doc.pages.toList()) {
-                    val mediaBox = page.mediaBox
-                    PDPageContentStream(
-                        doc, page, PDPageContentStream.AppendMode.PREPEND, true
-                    ).use { cs ->
-                        cs.setNonStrokingColor(r, g, b)
-                        cs.addRect(
-                            mediaBox.lowerLeftX, mediaBox.lowerLeftY,
-                            mediaBox.width, mediaBox.height
-                        )
-                        cs.fill()
+                    for (page in doc.pages.toList()) {
+                        val mediaBox = page.mediaBox
+                        PDPageContentStream(
+                            doc, page, PDPageContentStream.AppendMode.PREPEND, true
+                        ).use { cs ->
+                            cs.setNonStrokingColor(r, g, b)
+                            cs.addRect(
+                                mediaBox.lowerLeftX, mediaBox.lowerLeftY,
+                                mediaBox.width, mediaBox.height
+                            )
+                            cs.fill()
+                        }
                     }
+                    ensureParentDir(outputPath)
+                    doc.save(outputPath)
                 }
-                ensureParentDir(outputPath)
-                doc.save(outputPath)
-                doc.close()
                 mainHandler.post { result.success(outputPath) }
             } catch (e: Throwable) {
                 mainHandler.post { result.error("BG_COLOR_FAILED", e.message, null) }
             }
-        }.start()
+        }
     }
 
     private fun copyUriToCache(call: MethodCall, result: MethodChannel.Result) {
         val uriString = call.argument<String>("uri")
             ?: return result.error("INVALID_ARGS", "uri required", null)
 
-        Thread {
+        workerExecutor.execute {
             try {
                 val uri = android.net.Uri.parse(uriString)
                 val fileName = getFileNameFromUri(uri) ?: "temp_${System.currentTimeMillis()}.pdf"
@@ -606,14 +612,14 @@ class PdfManipulationHandler(private val context: Context) {
                     ?: throw Exception("Cannot open URI: $uriString")
 
                 inputStream.use { input ->
-                    outFile.outputStream().use { output -> input.copyTo(output) }
+                    outFile.outputStream().buffered().use { output -> input.copyTo(output, 16384) }
                 }
 
                 mainHandler.post { result.success(outFile.absolutePath) }
             } catch (e: Throwable) {
                 mainHandler.post { result.error("COPY_FAILED", e.message, null) }
             }
-        }.start()
+        }
     }
 
     private fun exportToPublicDirectory(call: MethodCall, result: MethodChannel.Result) {
@@ -624,7 +630,7 @@ class PdfManipulationHandler(private val context: Context) {
         val category = call.argument<String>("category") ?: "exports"
         val mimeType = call.argument<String>("mimeType") ?: "application/octet-stream"
 
-        Thread {
+        workerExecutor.execute {
             try {
                 val sourceFile = File(sourcePath)
                 if (!sourceFile.exists()) {
@@ -651,7 +657,7 @@ class PdfManipulationHandler(private val context: Context) {
                         ?: throw Exception("Could not create public output file")
 
                     context.contentResolver.openOutputStream(uri)?.use { output ->
-                        sourceFile.inputStream().use { input -> input.copyTo(output) }
+                        sourceFile.inputStream().buffered().use { input -> input.copyTo(output, 16384) }
                     } ?: throw Exception("Could not open public output stream")
 
                     val completeValues = ContentValues().apply {
@@ -696,7 +702,7 @@ class PdfManipulationHandler(private val context: Context) {
             } catch (e: Throwable) {
                 mainHandler.post { result.error("EXPORT_FAILED", e.message, e.stackTraceToString()) }
             }
-        }.start()
+        }
     }
 
     private fun publicRelativePath(category: String): String {

@@ -136,7 +136,7 @@ class _ConvertToPdfScreenState extends State<ConvertToPdfScreen> {
     }
   }
 
-  void _showPathDialog(String format) async {
+  Future<void> _showPathDialog(String format) async {
     final controller = TextEditingController();
     final submit = await showDialog<bool>(
       context: context,
@@ -159,11 +159,12 @@ class _ConvertToPdfScreenState extends State<ConvertToPdfScreen> {
         ],
       ),
     );
-    if (submit == true) {
-      final path = controller.text.trim();
-      if (path.isEmpty) return;
-      final file = File(path);
+    final enteredPath = submit == true ? controller.text.trim() : '';
+    controller.dispose();
+    if (enteredPath.isNotEmpty) {
+      final file = File(enteredPath);
       if (await file.exists()) {
+        if (!mounted) return;
         setState(() {
           _selectedFormat = format;
           _selectedFile = file;

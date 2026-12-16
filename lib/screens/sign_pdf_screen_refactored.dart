@@ -371,9 +371,6 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
                 },
               ),
             ),
-            onChanged: (value) {
-              setState(() => _passwordController.text = value);
-            },
           ),
           const SizedBox(height: 12),
           if (_passwordVerified)

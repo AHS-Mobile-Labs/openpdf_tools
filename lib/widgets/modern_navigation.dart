@@ -1,21 +1,29 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../config/premium_theme.dart';
 
 class ModernNavigationItem {
   final IconData icon;
   final String label;
-  final Widget screen;
+  final Widget? screen;
+  final WidgetBuilder? builder;
   final String? badge;
   final String? section;
 
   ModernNavigationItem({
     required this.icon,
     required this.label,
-    required this.screen,
+    this.screen,
+    this.builder,
     this.badge,
     this.section,
-  });
+  }) : assert(
+         screen != null || builder != null,
+         'Either screen or builder must be provided',
+       );
+
+  Widget buildScreen(BuildContext context) {
+    return builder?.call(context) ?? screen ?? const SizedBox.shrink();
+  }
 }
 
 class ModernNavigationRail extends StatelessWidget {
@@ -270,75 +278,68 @@ class ModernBottomNavigation extends StatelessWidget {
     final colors = context.appColors;
     final displayItems = items.length > 5 ? items.take(5).toList() : items;
 
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-        child: Container(
-          decoration: BoxDecoration(
-            color: colors.chrome.withValues(alpha: 0.88),
-            border: Border(top: BorderSide(color: colors.divider, width: 1)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: SizedBox(
-              height: 60,
-              child: Row(
-                children: List.generate(displayItems.length, (index) {
-                  final isSelected = selectedIndex == index;
-                  final item = displayItems[index];
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.chrome,
+        border: Border(top: BorderSide(color: colors.divider, width: 1)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 60,
+          child: Row(
+            children: List.generate(displayItems.length, (index) {
+              final isSelected = selectedIndex == index;
+              final item = displayItems[index];
 
-                  return Expanded(
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: () => onIndexChanged(index),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            AnimatedContainer(
-                              duration: PremiumMotion.quick,
-                              curve: PremiumMotion.curve,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(14),
-                                color: isSelected
-                                    ? colors.accentSoft
-                                    : Colors.transparent,
-                              ),
-                              child: Icon(
-                                item.icon,
-                                size: 21,
-                                color: isSelected
-                                    ? colors.accent
-                                    : colors.textTertiary,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              item.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: isSelected
-                                    ? FontWeight.w600
-                                    : FontWeight.w500,
-                                color: isSelected
-                                    ? colors.accent
-                                    : colors.textTertiary,
-                              ),
-                            ),
-                          ],
+              return Expanded(
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () => onIndexChanged(index),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            color: isSelected
+                                ? colors.accentSoft
+                                : Colors.transparent,
+                          ),
+                          child: Icon(
+                            item.icon,
+                            size: 21,
+                            color: isSelected
+                                ? colors.accent
+                                : colors.textTertiary,
+                          ),
                         ),
-                      ),
+                        const SizedBox(height: 2),
+                        Text(
+                          item.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: isSelected
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                            color: isSelected
+                                ? colors.accent
+                                : colors.textTertiary,
+                          ),
+                        ),
+                      ],
                     ),
-                  );
-                }),
-              ),
-            ),
+                  ),
+                ),
+              );
+            }),
           ),
         ),
       ),

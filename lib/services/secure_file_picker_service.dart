@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:file_picker/file_picker.dart';
@@ -90,7 +91,7 @@ class SecureFilePickerService {
 
   static Future<bool> _validatePdfFile(File file) async {
     try {
-      if (!file.existsSync()) {
+      if (!await file.exists()) {
         debugPrint('[SecureFilePickerService] PDF file does not exist');
         return false;
       }
@@ -105,15 +106,15 @@ class SecureFilePickerService {
         );
         return false;
       }
-      final bytes = await file.readAsBytes();
-      if (bytes.length < 5) {
+      final header = await _readHeaderBytes(file, 5);
+      if (header.length < 5) {
         debugPrint('[SecureFilePickerService] PDF file is too small');
         return false;
       }
-      if (bytes[0] != 0x25 ||
-          bytes[1] != 0x50 ||
-          bytes[2] != 0x44 ||
-          bytes[3] != 0x46) {
+      if (header[0] != 0x25 ||
+          header[1] != 0x50 ||
+          header[2] != 0x44 ||
+          header[3] != 0x46) {
         debugPrint('[SecureFilePickerService] Invalid PDF header');
         return false;
       }
@@ -124,9 +125,18 @@ class SecureFilePickerService {
     }
   }
 
+  static Future<List<int>> _readHeaderBytes(File file, int count) async {
+    final builder = <int>[];
+    await for (final chunk in file.openRead(0, count)) {
+      builder.addAll(chunk);
+      if (builder.length >= count) break;
+    }
+    return builder;
+  }
+
   static Future<bool> _validateCertificateFile(File file) async {
     try {
-      if (!file.existsSync()) {
+      if (!await file.exists()) {
         debugPrint('[SecureFilePickerService] Certificate file does not exist');
         return false;
       }
@@ -152,7 +162,7 @@ class SecureFilePickerService {
       }
       final bytes = await file.readAsBytes();
       final isBinary = bytes.length > 3 && bytes[0] == 0x30;
-      final isPem = String.fromCharCodes(bytes).contains('BEGIN');
+      final isPem = latin1.decode(bytes, allowInvalid: true).contains('BEGIN');
       if (!isBinary && !isPem) {
         debugPrint('[SecureFilePickerService] Invalid certificate data');
         return false;
@@ -166,7 +176,7 @@ class SecureFilePickerService {
 
   static Future<bool> _validateImageFile(File file) async {
     try {
-      if (!file.existsSync()) {
+      if (!await file.exists()) {
         debugPrint('[SecureFilePickerService] Image file does not exist');
         return false;
       }
@@ -181,14 +191,18 @@ class SecureFilePickerService {
         );
         return false;
       }
-      final bytes = await file.readAsBytes();
-      if (bytes.length < 2) {
+      final header = await _readHeaderBytes(file, 4);
+      if (header.length < 2) {
         debugPrint('[SecureFilePickerService] Image file is too small');
         return false;
       }
-      final isPng = bytes[0] == 0x89 && bytes[1] == 0x50;
-      final isJpg = bytes[0] == 0xFF && bytes[1] == 0xD8;
-      final isGif = String.fromCharCodes(bytes.sublist(0, 3)) == 'GIF';
+      final isPng = header[0] == 0x89 && header[1] == 0x50;
+      final isJpg = header[0] == 0xFF && header[1] == 0xD8;
+      final isGif =
+          header.length >= 3 &&
+          header[0] == 0x47 &&
+          header[1] == 0x49 &&
+          header[2] == 0x46;
       if (!isPng && !isJpg && !isGif) {
         debugPrint('[SecureFilePickerService] Invalid image format');
         return false;
@@ -230,7 +244,7 @@ class SecureFilePickerService {
     try {
       final file = File(outputPath);
       final directory = file.parent;
-      if (!directory.existsSync()) {
+      if (!await directory.exists()) {
         try {
           await directory.create(recursive: true);
         } catch (e) {
@@ -249,7 +263,7 @@ class SecureFilePickerService {
 
   static Future<PdfMetadata?> getPdfMetadata(File pdfFile) async {
     try {
-      if (!pdfFile.existsSync()) {
+      if (!await pdfFile.exists()) {
         return null;
       }
       final fileSize = await pdfFile.length();
@@ -275,9 +289,7 @@ class SecureFilePickerService {
       final timestamp = DateTime.now().millisecondsSinceEpoch;
       final tempPath =
           '${tempDir.path}/temp_${timestamp}_${p.basename(sourceFile.path)}';
-      final tempFile = File(tempPath);
-      final bytes = await sourceFile.readAsBytes();
-      await tempFile.writeAsBytes(bytes);
+      final tempFile = await sourceFile.copy(tempPath);
       return tempFile;
     } catch (e) {
       debugPrint('[SecureFilePickerService] Error creating secure copy: $e');
@@ -287,7 +299,7 @@ class SecureFilePickerService {
 
   static Future<void> safeDeleteFile(File file) async {
     try {
-      if (file.existsSync()) {
+      if (await file.exists()) {
         await file.delete();
         debugPrint('[SecureFilePickerService] File deleted: ${file.path}');
       }

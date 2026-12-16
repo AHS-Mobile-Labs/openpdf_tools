@@ -45,6 +45,14 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>OpenPDF Tools needs access to your photo library to import images into PDF documents and signatures.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>OpenPDF Tools needs access to your camera to scan documents and capture images for PDF conversion.</string>
 	<!-- Document types for PDF file association -->
 	<key>CFBundleDocumentTypes</key>
 	<array>

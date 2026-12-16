@@ -80,9 +80,23 @@ class _InAppFilePickerDialog extends StatefulWidget {
   State<_InAppFilePickerDialog> createState() => _InAppFilePickerDialogState();
 }
 
+class _PickedDirEntry {
+  final FileSystemEntity entity;
+  final String name;
+  final bool isDirectory;
+  final String sizeLabel;
+
+  const _PickedDirEntry({
+    required this.entity,
+    required this.name,
+    required this.isDirectory,
+    required this.sizeLabel,
+  });
+}
+
 class _InAppFilePickerDialogState extends State<_InAppFilePickerDialog> {
   late String currentDir;
-  List<FileSystemEntity> entries = [];
+  List<_PickedDirEntry> entries = [];
   bool loading = false;
   final Set<String> _selected = {};
   @override
@@ -97,28 +111,56 @@ class _InAppFilePickerDialogState extends State<_InAppFilePickerDialog> {
       final status = await Permission.storage.request();
       if (!status.isGranted) {}
     }
-    _readDir();
+    if (!mounted) return;
+    await _readDir();
   }
 
-  void _readDir() async {
+  Future<void> _readDir() async {
+    if (!mounted) return;
     setState(() => loading = true);
     try {
       final dir = Directory(currentDir);
-      final list = dir.existsSync() ? dir.listSync() : <FileSystemEntity>[];
-      list.sort((a, b) {
+      final list = await dir.exists()
+          ? await dir.list().toList()
+          : <FileSystemEntity>[];
+      final filtered = list.where((e) => e is Directory || _fileAllowed(e.path)).toList();
+      filtered.sort((a, b) {
         final aIsDir = a is Directory ? 0 : 1;
         final bIsDir = b is Directory ? 0 : 1;
         if (aIsDir != bIsDir) return aIsDir - bIsDir;
         return a.path.toLowerCase().compareTo(b.path.toLowerCase());
       });
+      final resolved = await Future.wait(
+        filtered.map((e) async {
+          final isDir = e is Directory;
+          var sizeLabel = '';
+          if (!isDir) {
+            try {
+              final stat = await e.stat();
+              sizeLabel = '${(stat.size / 1024).toStringAsFixed(1)} KB';
+            } catch (_) {}
+          }
+          return _PickedDirEntry(
+            entity: e,
+            name: p.basename(e.path),
+            isDirectory: isDir,
+            sizeLabel: sizeLabel,
+          );
+        }),
+      );
+      if (!mounted) return;
       setState(() {
-        entries = list;
+        entries = resolved;
       });
     } catch (e) {
       developer.log('Error reading directory', error: e);
-      setState(() => entries = []);
+      if (mounted) {
+        setState(() => entries = []);
+      }
     } finally {
-      setState(() => loading = false);
+      if (mounted) {
+        setState(() => loading = false);
+      }
     }
   }
 
@@ -288,63 +330,60 @@ class _InAppFilePickerDialogState extends State<_InAppFilePickerDialog> {
                   : ListView.builder(
                       itemCount: entries.length,
                       itemBuilder: (ctx, i) {
-                        final e = entries[i];
-                        final name = p.basename(e.path);
-                        if (e is Directory) {
+                        final entry = entries[i];
+                        final path = entry.entity.path;
+                        if (entry.isDirectory) {
                           return ListTile(
                             leading: Icon(Icons.folder, color: colors.accent),
                             title: Text(
-                              name,
+                              entry.name,
                               style: TextStyle(color: colors.textPrimary),
                             ),
                             onTap: () {
-                              setState(() => currentDir = e.path);
+                              setState(() => currentDir = path);
                               _readDir();
                             },
                           );
-                        } else {
-                          if (!_fileAllowed(e.path)) {
-                            return const SizedBox.shrink();
-                          }
-                          final stat = e.statSync();
-                          final selected = _selected.contains(e.path);
-                          return ListTile(
-                            leading: widget.allowMultiple
-                                ? Checkbox(
-                                    value: selected,
-                                    onChanged: (v) => setState(
-                                      () => v == true
-                                          ? _selected.add(e.path)
-                                          : _selected.remove(e.path),
-                                    ),
-                                  )
-                                : Icon(
-                                    Icons.insert_drive_file,
-                                    color: colors.textSecondary,
-                                  ),
-                            title: Text(
-                              name,
-                              style: TextStyle(color: colors.textPrimary),
-                            ),
-                            subtitle: Text(
-                              '${(stat.size / 1024).toStringAsFixed(1)} KB',
-                              style: TextStyle(color: colors.textTertiary),
-                            ),
-                            onTap: () {
-                              if (widget.allowMultiple) {
-                                setState(() {
-                                  if (selected) {
-                                    _selected.remove(e.path);
-                                  } else {
-                                    _selected.add(e.path);
-                                  }
-                                });
-                              } else {
-                                Navigator.of(context).pop([e.path]);
-                              }
-                            },
-                          );
                         }
+                        final selected = _selected.contains(path);
+                        return ListTile(
+                          leading: widget.allowMultiple
+                              ? Checkbox(
+                                  value: selected,
+                                  onChanged: (v) => setState(
+                                    () => v == true
+                                        ? _selected.add(path)
+                                        : _selected.remove(path),
+                                  ),
+                                )
+                              : Icon(
+                                  Icons.insert_drive_file,
+                                  color: colors.textSecondary,
+                                ),
+                          title: Text(
+                            entry.name,
+                            style: TextStyle(color: colors.textPrimary),
+                          ),
+                          subtitle: entry.sizeLabel.isEmpty
+                              ? null
+                              : Text(
+                                  entry.sizeLabel,
+                                  style: TextStyle(color: colors.textTertiary),
+                                ),
+                          onTap: () {
+                            if (widget.allowMultiple) {
+                              setState(() {
+                                if (selected) {
+                                  _selected.remove(path);
+                                } else {
+                                  _selected.add(path);
+                                }
+                              });
+                            } else {
+                              Navigator.of(context).pop([path]);
+                            }
+                          },
+                        );
                       },
                     ),
             ),

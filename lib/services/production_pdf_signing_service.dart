@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import '../models/signing_models.dart';
@@ -48,13 +50,13 @@ class ProductionPdfSigningService {
         );
       }
       final pdfFile = File(request.pdfFilePath);
-      if (!pdfFile.existsSync()) {
+      if (!await pdfFile.exists()) {
         return SigningResult.failure(
           errorMessage: 'PDF file not found: ${request.pdfFilePath}',
         );
       }
       final outputDir = File(request.outputPath).parent;
-      if (!outputDir.existsSync()) {
+      if (!await outputDir.exists()) {
         try {
           await outputDir.create(recursive: true);
         } catch (e) {
@@ -106,12 +108,11 @@ class ProductionPdfSigningService {
     CertificateInfo certificate,
   ) async {
     try {
-      final signatureData = <int>[
-        ...pdfBytes,
-        ...signerName.codeUnits,
-        ...certificate.serialNumber.codeUnits,
-      ];
-      final digest = sha256.convert(signatureData);
+      final builder = BytesBuilder(copy: false)
+        ..add(pdfBytes)
+        ..add(utf8.encode(signerName))
+        ..add(utf8.encode(certificate.serialNumber));
+      final digest = sha256.convert(builder.takeBytes());
       final hash = digest.toString();
       debugPrint('[ProductionPdfSigningService] Signature hash generated');
       return hash;
@@ -130,8 +131,10 @@ class ProductionPdfSigningService {
   ) async {
     try {
       final signatureDict = _buildSignatureDictionary(request, signatureHash);
-      final signedPdf = <int>[...pdfBytes, ...signatureDict.codeUnits];
-      return Uint8List.fromList(signedPdf);
+      final builder = BytesBuilder(copy: false)
+        ..add(pdfBytes)
+        ..add(latin1.encode(signatureDict));
+      return builder.takeBytes();
     } catch (e) {
       debugPrint('[ProductionPdfSigningService] Error creating signed PDF: $e');
       rethrow;
@@ -163,7 +166,7 @@ class ProductionPdfSigningService {
 
   static Future<bool> verifySignature(File signedPdfFile) async {
     try {
-      if (!signedPdfFile.existsSync()) {
+      if (!await signedPdfFile.exists()) {
         debugPrint('[ProductionPdfSigningService] Signed PDF file not found');
         return false;
       }
@@ -172,8 +175,12 @@ class ProductionPdfSigningService {
         debugPrint('[ProductionPdfSigningService] Signed PDF is empty');
         return false;
       }
-      final pdfContent = String.fromCharCodes(pdfBytes);
-      final hasSignatureDictionary = pdfContent.contains(
+      final tailStart = pdfBytes.length > 8192 ? pdfBytes.length - 8192 : 0;
+      final tailContent = latin1.decode(
+        pdfBytes.sublist(tailStart),
+        allowInvalid: true,
+      );
+      final hasSignatureDictionary = tailContent.contains(
         '% Signature Dictionary',
       );
       if (!hasSignatureDictionary) {
@@ -196,11 +203,15 @@ class ProductionPdfSigningService {
     File signedPdfFile,
   ) async {
     try {
-      if (!signedPdfFile.existsSync()) {
+      if (!await signedPdfFile.exists()) {
         return null;
       }
       final pdfBytes = await signedPdfFile.readAsBytes();
-      final pdfContent = String.fromCharCodes(pdfBytes);
+      final tailStart = pdfBytes.length > 8192 ? pdfBytes.length - 8192 : 0;
+      final pdfContent = latin1.decode(
+        pdfBytes.sublist(tailStart),
+        allowInvalid: true,
+      );
       final startIdx = pdfContent.indexOf('% Signature Dictionary');
       if (startIdx == -1) {
         return null;
@@ -228,11 +239,11 @@ class ProductionPdfSigningService {
 
   static Future<bool> hasPreviousSignatures(File pdfFile) async {
     try {
-      if (!pdfFile.existsSync()) {
+      if (!await pdfFile.exists()) {
         return false;
       }
       final pdfBytes = await pdfFile.readAsBytes();
-      final pdfContent = String.fromCharCodes(pdfBytes);
+      final pdfContent = latin1.decode(pdfBytes, allowInvalid: true);
       return pdfContent.contains('/Sig') ||
           pdfContent.contains('Signature Dictionary');
     } catch (e) {
@@ -259,30 +270,14 @@ class ProductionPdfSigningService {
     String? password,
     Uint8List? certificateBytes,
   }) {
-    if (password != null) {
-      _secureStringClear(password);
-    }
     if (certificateBytes != null) {
       _secureBytesClear(certificateBytes);
     }
   }
 
-  static void _secureStringClear(String str) {
-    try {
-      final bytes = str.codeUnits;
-      for (int i = 0; i < bytes.length; i++) {
-        bytes[i] = 0;
-      }
-    } catch (e) {
-      debugPrint('[ProductionPdfSigningService] Memory clearing failed');
-    }
-  }
-
   static void _secureBytesClear(Uint8List bytes) {
     try {
-      for (int i = 0; i < bytes.length; i++) {
-        bytes[i] = 0;
-      }
+      bytes.fillRange(0, bytes.length, 0);
     } catch (e) {
       debugPrint('[ProductionPdfSigningService] Memory clearing failed');
     }

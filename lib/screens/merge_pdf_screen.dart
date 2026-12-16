@@ -79,7 +79,7 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
           if (!mounted) return;
           if (kIsWeb) {
             if (picked.bytes != null &&
-                _addPdfData(
+                await _addPdfData(
                   picked.name,
                   picked.size,
                   picked.bytes!,
@@ -88,12 +88,13 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
               added++;
             }
           } else if (picked.path != null) {
-            if (_addPdfFile(picked.path!, showSnackBar: false)) {
+            if (await _addPdfFile(picked.path!, showSnackBar: false)) {
               added++;
             }
           }
         }
         if (added > 0) {
+          if (!mounted) return;
           final colors = context.appColors;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -113,12 +114,12 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
     }
   }
 
-  bool _addPdfData(
+  Future<bool> _addPdfData(
     String fileName,
     int fileSize,
     Uint8List bytes, {
     bool showSnackBar = true,
-  }) {
+  }) async {
     if (fileSize > _maxFileSizeBytes) {
       _showErrorMessage(
         'File too large (${(fileSize / (1024 * 1024)).toStringAsFixed(1)} MB). Max: 100 MB',
@@ -138,7 +139,8 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
       _showErrorMessage('File already added: $fileName');
       return false;
     }
-    final count = PdfManipulationService.getPageCountFromBytes(bytes);
+    final count = await PdfManipulationService.getPageCountFromBytesAsync(bytes);
+    if (!mounted) return false;
     setState(() {
       _selectedPdfs.add(
         _PdfFileInfo(
@@ -168,14 +170,15 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
     return true;
   }
 
-  bool _addPdfFile(String filePath, {bool showSnackBar = true}) {
+  Future<bool> _addPdfFile(String filePath, {bool showSnackBar = true}) async {
     try {
       final file = File(filePath);
-      if (!file.existsSync()) {
-        _showErrorMessage('File not found: $filePath');
+      if (!await file.exists()) {
+        if (mounted) _showErrorMessage('File not found: $filePath');
         return false;
       }
-      final fileSize = file.lengthSync();
+      final fileSize = await file.length();
+      if (!mounted) return false;
       if (fileSize > _maxFileSizeBytes) {
         _showErrorMessage(
           'File too large (${(fileSize / (1024 * 1024)).toStringAsFixed(1)} MB). Max: 100 MB',
@@ -299,11 +302,18 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
         fileName: p.basename(outputPath),
         category: OutputCategory.exports,
       );
+      int savedBytes = 0;
+      try {
+        final f = File(savedFile.workingPath);
+        if (await f.exists()) {
+          savedBytes = await f.length();
+        }
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
         _isProcessing = false;
       });
-      _showSuccessDialog(savedFile);
+      _showSuccessDialog(savedFile, savedBytes: savedBytes);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -325,21 +335,15 @@ class _MergePdfScreenState extends State<MergePdfScreen> {
     }
   }
 
-  void _showSuccessDialog(ExportedFile savedFile, {Uint8List? webBytes}) {
+  void _showSuccessDialog(
+    ExportedFile savedFile, {
+    Uint8List? webBytes,
+    int? savedBytes,
+  }) {
     final colors = context.appColors;
-    int savedBytes = 0;
-    if (webBytes != null) {
-      savedBytes = webBytes.length;
-    } else {
-      try {
-        final f = File(savedFile.workingPath);
-        if (f.existsSync()) {
-          savedBytes = f.lengthSync();
-        }
-      } catch (_) {}
-    }
-    final sizeDisplay = savedBytes > 0
-        ? PlatformFileHandler.getHumanReadableFileSize(savedBytes)
+    final resolvedBytes = webBytes?.length ?? savedBytes ?? 0;
+    final sizeDisplay = resolvedBytes > 0
+        ? PlatformFileHandler.getHumanReadableFileSize(resolvedBytes)
         : _getTotalSizeDisplay();
 
     showDialog(

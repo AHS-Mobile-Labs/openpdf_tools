@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -14,7 +13,6 @@ import 'package:path/path.dart' as path_lib;
 import 'package:openpdf_tools/config/premium_theme.dart';
 import 'package:openpdf_tools/widgets/in_app_file_picker.dart';
 import 'package:openpdf_tools/services/format_conversion_service.dart';
-import 'package:archive/archive.dart';
 import 'package:share_plus/share_plus.dart' as share_plus;
 import 'pdf_viewer_screen.dart';
 
@@ -290,7 +288,7 @@ class _ConvertFromPdfScreenState extends State<ConvertFromPdfScreen> {
     }
   }
 
-  void _showPathDialog() async {
+  Future<void> _showPathDialog() async {
     final controller = TextEditingController();
     final submit = await showDialog<bool>(
       context: context,
@@ -313,11 +311,13 @@ class _ConvertFromPdfScreenState extends State<ConvertFromPdfScreen> {
         ],
       ),
     );
-    if (submit == true) {
-      final path = controller.text.trim();
-      if (path.isEmpty) return;
+    final enteredPath = submit == true ? controller.text.trim() : '';
+    controller.dispose();
+    if (enteredPath.isNotEmpty) {
+      final path = enteredPath;
       final file = File(path);
       if (await file.exists()) {
+        if (!mounted) return;
         setState(() {
           _selectedPdfPath = path;
           _selectedPdfName = path_lib.basename(path);
@@ -480,93 +480,12 @@ class _ConvertFromPdfScreenState extends State<ConvertFromPdfScreen> {
     ConversionFormat format,
     Uint8List pdfBytes,
     String baseTitle,
-  ) async {
-    switch (format.format) {
-      case 'Text':
-        final text = FormatConversionService.extractFullText(pdfBytes);
-        return Uint8List.fromList(
-          utf8.encode(text.isNotEmpty ? text : 'No text content found in PDF.'),
-        );
-
-      case 'Word':
-      case 'DOCX':
-        return FormatConversionService.pdfToDocx(pdfBytes);
-
-      case 'PowerPoint':
-      case 'PPTX':
-        return FormatConversionService.pdfToPptx(pdfBytes);
-
-      case 'Excel':
-      case 'XLSX':
-        return FormatConversionService.pdfToXlsx(pdfBytes);
-
-      case 'ODT':
-        return FormatConversionService.pdfToOdt(pdfBytes);
-
-      case 'ODS':
-        return FormatConversionService.pdfToOds(pdfBytes);
-
-      case 'ODP':
-        return FormatConversionService.pdfToOdp(pdfBytes);
-
-      case 'HTML':
-        final html = FormatConversionService.pdfToHtml(
-          pdfBytes,
-          title: baseTitle,
-        );
-        return Uint8List.fromList(utf8.encode(html));
-
-      case 'RTF':
-        final rtf = FormatConversionService.pdfToRtf(pdfBytes);
-        return Uint8List.fromList(utf8.encode(rtf));
-
-      case 'EPUB':
-        return FormatConversionService.pdfToEpub(
-          pdfBytes,
-          title: baseTitle,
-        );
-
-      case 'SVG':
-        final svg = FormatConversionService.pdfToSvg(pdfBytes);
-        return Uint8List.fromList(utf8.encode(svg));
-
-      case 'Images':
-        final images = await FormatConversionService.renderPdfToImages(
-          pdfBytes,
-          format: 'png',
-        );
-        if (images.isEmpty) {
-          throw Exception('No images could be extracted from PDF');
-        }
-        final archive = Archive();
-        for (int i = 0; i < images.length; i++) {
-          archive.addFile(
-            ArchiveFile('page_${i + 1}.png', images[i].length, images[i]),
-          );
-        }
-        final zipBytes = ZipEncoder().encode(archive);
-        return Uint8List.fromList(zipBytes);
-
-      case 'JPG':
-      case 'PNG':
-        final images = await FormatConversionService.renderPdfToImages(
-          pdfBytes,
-          format: format.format.toLowerCase(),
-        );
-        if (images.isEmpty) {
-          throw Exception('No images could be generated from PDF');
-        }
-        return images.first;
-
-      case 'SecurePDF':
-        return FormatConversionService.encryptPdf(pdfBytes);
-
-      case 'PDF/A':
-        return FormatConversionService.createPdfA(pdfBytes);
-
-      default:
-        throw Exception('Unsupported format: ${format.format}');
-    }
+  ) {
+    return FormatConversionService.exportFromPdfAsync(
+      format: format.format,
+      pdfBytes: pdfBytes,
+      baseTitle: baseTitle,
+    );
   }
 
   @override

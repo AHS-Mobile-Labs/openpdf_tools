@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'dart:async';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show compute, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:openpdf_tools/config/premium_theme.dart';
@@ -12,6 +12,32 @@ import 'package:openpdf_tools/utils/web_file_saver.dart';
 import 'package:path/path.dart' as p;
 import 'package:syncfusion_flutter_pdf/pdf.dart';
 import 'pdf_viewer_screen.dart';
+
+Future<Uint8List> _compressPdfBytesIsolate(Uint8List inputBytes) async {
+  final document = PdfDocument(inputBytes: inputBytes);
+  try {
+    document.compressionLevel = PdfCompressionLevel.best;
+    document.fileStructure.crossReferenceType =
+        PdfCrossReferenceType.crossReferenceStream;
+    document.fileStructure.incrementalUpdate = false;
+    final savedBytes = await document.save();
+    return Uint8List.fromList(savedBytes);
+  } finally {
+    document.dispose();
+  }
+}
+
+Future<void> _compressPdfFileIsolate(Map<String, String> args) async {
+  final inputPath = args['inputPath']!;
+  final outputPath = args['outputPath']!;
+  final inputBytes = await File(inputPath).readAsBytes();
+  final savedBytes = await _compressPdfBytesIsolate(inputBytes);
+  final outputFile = File(outputPath);
+  if (!await outputFile.parent.exists()) {
+    await outputFile.parent.create(recursive: true);
+  }
+  await outputFile.writeAsBytes(savedBytes, flush: true);
+}
 
 class CompressPdfScreen extends StatefulWidget {
   const CompressPdfScreen({super.key});
@@ -132,18 +158,8 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
     }
   }
 
-  Future<Uint8List> _compressPdfBytes(Uint8List inputBytes, int quality) async {
-    final document = PdfDocument(inputBytes: inputBytes);
-    try {
-      document.compressionLevel = PdfCompressionLevel.best;
-      document.fileStructure.crossReferenceType =
-          PdfCrossReferenceType.crossReferenceStream;
-      document.fileStructure.incrementalUpdate = false;
-      final savedBytes = await document.save();
-      return Uint8List.fromList(savedBytes);
-    } finally {
-      document.dispose();
-    }
+  Future<Uint8List> _compressPdfBytes(Uint8List inputBytes, int quality) {
+    return compute(_compressPdfBytesIsolate, inputBytes);
   }
 
   Future<void> compressPdf() async {
@@ -237,8 +253,8 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
         fileName: p.basename(outputPath),
         category: OutputCategory.exports,
       );
-      final originalSize = File(_pdfPath!).lengthSync();
-      final compressedSize = compressedFile.lengthSync();
+      final originalSize = await File(_pdfPath!).length();
+      final compressedSize = await compressedFile.length();
       final reduction = ((1 - compressedSize / originalSize) * 100)
           .toStringAsFixed(1);
       debugPrint(
@@ -364,23 +380,11 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
     String inputPath,
     String outputPath,
     int quality,
-  ) async {
-    final inputBytes = await File(inputPath).readAsBytes();
-    final document = PdfDocument(inputBytes: inputBytes);
-    try {
-      document.compressionLevel = PdfCompressionLevel.best;
-      document.fileStructure.crossReferenceType =
-          PdfCrossReferenceType.crossReferenceStream;
-      document.fileStructure.incrementalUpdate = false;
-      final savedBytes = await document.save();
-      final outputFile = File(outputPath);
-      if (!await outputFile.parent.exists()) {
-        await outputFile.parent.create(recursive: true);
-      }
-      await outputFile.writeAsBytes(savedBytes, flush: true);
-    } finally {
-      document.dispose();
-    }
+  ) {
+    return compute(_compressPdfFileIsolate, <String, String>{
+      'inputPath': inputPath,
+      'outputPath': outputPath,
+    });
   }
 
   @override

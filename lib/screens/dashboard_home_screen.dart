@@ -80,12 +80,13 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
     }
   }
 
-  void _openPdfFile(String path) {
+  Future<void> _openPdfFile(String path) async {
     if (widget.onOpenPdfPath != null) {
       widget.onOpenPdfPath!(path);
     } else {
       final file = File(path);
-      if (kIsWeb || file.existsSync()) {
+      if (kIsWeb || await file.exists()) {
+        if (!mounted) return;
         Navigator.push(
           context,
           MaterialPageRoute(
@@ -93,6 +94,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
           ),
         );
       } else {
+        if (!mounted) return;
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(const SnackBar(content: Text('File does not exist')));

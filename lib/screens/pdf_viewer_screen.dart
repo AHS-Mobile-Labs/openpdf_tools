@@ -435,6 +435,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   Size? _viewerViewportSize;
   bool _isApplyingControllerZoom = false;
   int _lastPageNumber = 0;
+  String _cachedFileSizeMb = '0';
 
   @override
   void initState() {
@@ -447,6 +448,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
     } else if (widget.externalFile != null) {
       _pdfFile = widget.externalFile;
       _loadPdfBytes();
+      _refreshFileSize();
       _addToHistoryAndCheckFavorite();
     }
   }
@@ -604,10 +606,12 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
             _pdfFile = File(realPath);
             _webFileName = null;
             _webFileSize = null;
+            _cachedFileSizeMb = '0';
             _resetReaderStateForNewDocument();
           });
           _setControllerZoom(1.0);
           _loadPdfBytes();
+          _refreshFileSize();
           _addToHistoryAndCheckFavorite();
         }
       }
@@ -654,8 +658,10 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
             _pdfFile = File(selected);
             _webFileName = null;
             _webFileSize = null;
+            _cachedFileSizeMb = '0';
             _resetReaderStateForNewDocument();
           });
+          _refreshFileSize();
           _setControllerZoom(1.0);
           if (!mounted) return;
           ScaffoldMessenger.of(
@@ -695,10 +701,12 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
               _pdfFile = file;
               _webFileName = null;
               _webFileSize = null;
+              _cachedFileSizeMb = '0';
               _resetReaderStateForNewDocument();
             });
             _setControllerZoom(1.0);
             _loadPdfBytes();
+            _refreshFileSize();
             _addToHistoryAndCheckFavorite();
             if (!mounted) return;
             ScaffoldMessenger.of(
@@ -851,6 +859,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
           _pdfFile = renamedFile;
         });
         _loadPdfBytes();
+        _refreshFileSize();
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: const Text('✓ PDF renamed successfully')),
@@ -1662,13 +1671,26 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
     return null;
   }
 
-  String _safeFileSizeMb(File? file) {
-    if (file == null) return '0';
+  Future<void> _refreshFileSize() async {
+    final file = _pdfFile;
+    if (file == null || kIsWeb) {
+      if (mounted && _cachedFileSizeMb != '0') {
+        setState(() => _cachedFileSizeMb = '0');
+      }
+      return;
+    }
     try {
-      if (kIsWeb || !file.existsSync()) return '0';
-      return (file.lengthSync() / (1024 * 1024)).toStringAsFixed(2);
+      if (!await file.exists()) {
+        if (mounted) setState(() => _cachedFileSizeMb = '0');
+        return;
+      }
+      final length = await file.length();
+      final formatted = (length / (1024 * 1024)).toStringAsFixed(2);
+      if (mounted && formatted != _cachedFileSizeMb) {
+        setState(() => _cachedFileSizeMb = formatted);
+      }
     } catch (_) {
-      return '0';
+      if (mounted) setState(() => _cachedFileSizeMb = '0');
     }
   }
 
@@ -1841,6 +1863,19 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
           0,
         ]),
         child: content,
+      );
+    } else if (_brightness < 0.99) {
+      final dimAlpha = (1.0 - _brightness).clamp(0.0, 0.85);
+      content = Stack(
+        fit: StackFit.expand,
+        children: [
+          content,
+          IgnorePointer(
+            child: ColoredBox(
+              color: Colors.black.withValues(alpha: dimAlpha),
+            ),
+          ),
+        ],
       );
     } else if ((_brightness - 1.0).abs() >= 0.01) {
       content = ColorFiltered(
@@ -2559,7 +2594,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
         ? (_webFileSize != null
               ? (_webFileSize! / (1024 * 1024)).toStringAsFixed(2)
               : '0')
-        : _safeFileSizeMb(_pdfFile);
+        : _cachedFileSizeMb;
     return Scaffold(
       backgroundColor: _isNightMode ? AppPaletteTokens.nightBg : colors.bg,
       appBar: kIsWeb

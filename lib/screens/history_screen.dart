@@ -15,22 +15,49 @@ class HistoryScreen extends StatefulWidget {
 
 class _HistoryScreenState extends State<HistoryScreen> {
   late Future<List<HistoryItem>> _historyFuture;
+  late Future<List<String>> _favoritesFuture;
   Set<String> _favorites = {};
+  final Map<String, bool> _existsCache = {};
   int _selectedTab = 0;
 
   @override
   void initState() {
     super.initState();
-    _historyFuture = FileHistoryService.getHistory();
     _loadData();
   }
 
-  void _loadData() async {
-    final favorites = await FileHistoryService.getFavorites();
-    if (!mounted) return;
-    setState(() {
-      _favorites = Set.from(favorites);
-      _historyFuture = FileHistoryService.getHistory();
+  void _loadData() {
+    final historyFuture = FileHistoryService.getHistory();
+    final favoritesFuture = FileHistoryService.getFavorites();
+    _historyFuture = historyFuture;
+    _favoritesFuture = favoritesFuture;
+
+    Future.wait([historyFuture, favoritesFuture]).then((results) async {
+      final history = results[0] as List<HistoryItem>;
+      final favorites = results[1] as List<String>;
+      final paths = <String>{
+        ...history.map((item) => item.filePath),
+        ...favorites,
+      };
+      final existsMap = <String, bool>{};
+      if (!kIsWeb) {
+        await Future.wait(
+          paths.map((filePath) async {
+            try {
+              existsMap[filePath] = await File(filePath).exists();
+            } catch (_) {
+              existsMap[filePath] = false;
+            }
+          }),
+        );
+      }
+      if (!mounted) return;
+      setState(() {
+        _favorites = Set.from(favorites);
+        _existsCache
+          ..clear()
+          ..addAll(existsMap);
+      });
     });
   }
 
@@ -43,15 +70,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
       } else {
         _favorites.remove(filePath);
       }
+      _favoritesFuture = Future.value(_favorites.toList());
     });
   }
 
   void _removeFromHistory(String filePath) async {
     await FileHistoryService.removeFromHistory(filePath);
-    _loadData();
+    if (!mounted) return;
+    setState(_loadData);
   }
 
-  void _openFile(String filePath) {
+  Future<void> _openFile(String filePath) async {
     if (kIsWeb) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('File history is not available on web')),
@@ -59,12 +88,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
       return;
     }
     final file = File(filePath);
-    if (file.existsSync()) {
+    if (await file.exists()) {
+      if (!mounted) return;
       Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => PdfViewerScreen(externalFile: file)),
       );
     } else {
+      if (!mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('File no longer exists')));
@@ -210,7 +241,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   Divider(height: 1, indent: 60, color: colors.divider),
               itemBuilder: (context, index) {
                 final item = items[index];
-                final exists = item.fileExists;
+                final exists = _existsCache[item.filePath] ?? true;
                 final isFav = _favorites.contains(item.filePath);
 
                 return ListTile(
@@ -287,7 +318,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   Widget _buildFavoritesTab(AppColorTheme colors, bool isMobile) {
     return FutureBuilder<List<String>>(
-      future: FileHistoryService.getFavorites(),
+      future: _favoritesFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
@@ -324,7 +355,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   Divider(height: 1, indent: 60, color: colors.divider),
               itemBuilder: (context, index) {
                 final filePath = favorites[index];
-                final exists = kIsWeb ? false : File(filePath).existsSync();
+                final exists = kIsWeb ? false : (_existsCache[filePath] ?? true);
                 final fileName = p.basename(filePath);
                 return ListTile(
                   contentPadding: const EdgeInsets.symmetric(

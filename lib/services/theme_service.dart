@@ -179,8 +179,7 @@ class ThemeService extends ChangeNotifier {
       final tempDir = await getTemporaryDirectory();
       int deletedCount = 0;
       if (await tempDir.exists()) {
-        final entities = tempDir.listSync(recursive: true);
-        for (final entity in entities) {
+        await for (final entity in tempDir.list(recursive: true)) {
           try {
             if (entity is File) {
               await entity.delete();

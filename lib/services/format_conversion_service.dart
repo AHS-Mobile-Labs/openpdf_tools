@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:archive/archive.dart';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
 import 'package:image/image.dart' as img;
@@ -9,6 +10,77 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:syncfusion_flutter_pdf/pdf.dart' as sf;
+
+Future<Uint8List> _convertToPdfIsolate(Map<String, dynamic> args) {
+  return FormatConversionService.convertToPdfDirect(
+    bytes: args['bytes'] as Uint8List,
+    fileName: args['fileName'] as String,
+    formatHint: args['formatHint'] as String?,
+  );
+}
+
+Uint8List _exportFromPdfIsolate(Map<String, dynamic> args) {
+  final format = args['format'] as String;
+  final pdfBytes = args['pdfBytes'] as Uint8List;
+  final baseTitle = args['baseTitle'] as String;
+
+  switch (format) {
+    case 'Text':
+      final text = FormatConversionService.extractFullText(pdfBytes);
+      return Uint8List.fromList(
+        utf8.encode(text.isNotEmpty ? text : 'No text content found in PDF.'),
+      );
+    case 'Word':
+    case 'DOCX':
+      return FormatConversionService.pdfToDocx(pdfBytes);
+    case 'PowerPoint':
+    case 'PPTX':
+      return FormatConversionService.pdfToPptx(pdfBytes);
+    case 'Excel':
+    case 'XLSX':
+      return FormatConversionService.pdfToXlsx(pdfBytes);
+    case 'ODT':
+      return FormatConversionService.pdfToOdt(pdfBytes);
+    case 'ODS':
+      return FormatConversionService.pdfToOds(pdfBytes);
+    case 'ODP':
+      return FormatConversionService.pdfToOdp(pdfBytes);
+    case 'HTML':
+      final html = FormatConversionService.pdfToHtml(pdfBytes, title: baseTitle);
+      return Uint8List.fromList(utf8.encode(html));
+    case 'RTF':
+      final rtf = FormatConversionService.pdfToRtf(pdfBytes);
+      return Uint8List.fromList(utf8.encode(rtf));
+    case 'EPUB':
+      return FormatConversionService.pdfToEpub(pdfBytes, title: baseTitle);
+    case 'SVG':
+      final svg = FormatConversionService.pdfToSvg(pdfBytes);
+      return Uint8List.fromList(utf8.encode(svg));
+    case 'SecurePDF':
+      return FormatConversionService.encryptPdf(pdfBytes);
+    case 'PDF/A':
+      return FormatConversionService.createPdfA(pdfBytes);
+    default:
+      throw Exception('Unsupported format: $format');
+  }
+}
+
+Uint8List? _encodePngToJpgIsolate(Uint8List pngBytes) {
+  final decoded = img.decodeImage(pngBytes);
+  if (decoded == null) return null;
+  return Uint8List.fromList(img.encodeJpg(decoded, quality: 90));
+}
+
+Uint8List _zipPngImagesIsolate(List<Uint8List> images) {
+  final archive = Archive();
+  for (int i = 0; i < images.length; i++) {
+    archive.addFile(
+      ArchiveFile('page_${i + 1}.png', images[i].length, images[i]),
+    );
+  }
+  final zipBytes = ZipEncoder().encode(archive);
+  return Uint8List.fromList(zipBytes);
+}
 
 /// Standalone, pure-Dart format conversion engine.
 /// Runs 100% locally on Android, iOS, Desktop, and Web without any external
@@ -18,8 +90,21 @@ class FormatConversionService {
   // 1. CONVERT TO PDF (From various formats)
   // ===========================================================================
 
-  /// Convert any supported file bytes into PDF bytes.
+  /// Convert any supported file bytes into PDF bytes in a background isolate.
   static Future<Uint8List> convertToPdf({
+    required Uint8List bytes,
+    required String fileName,
+    String? formatHint,
+  }) {
+    return compute(_convertToPdfIsolate, <String, dynamic>{
+      'bytes': bytes,
+      'fileName': fileName,
+      'formatHint': formatHint,
+    });
+  }
+
+  /// Synchronous/direct implementation used inside isolate workers and tests.
+  static Future<Uint8List> convertToPdfDirect({
     required Uint8List bytes,
     required String fileName,
     String? formatHint,
@@ -2016,6 +2101,36 @@ $spineBuf
     return buf.toString();
   }
 
+  /// Offload pure-Dart exports from PDF into a background isolate.
+  static Future<Uint8List> exportFromPdfAsync({
+    required String format,
+    required Uint8List pdfBytes,
+    required String baseTitle,
+  }) async {
+    if (format == 'Images') {
+      final images = await renderPdfToImages(pdfBytes, format: 'png');
+      if (images.isEmpty) {
+        throw Exception('No images could be extracted from PDF');
+      }
+      return compute(_zipPngImagesIsolate, images);
+    }
+    if (format == 'JPG' || format == 'PNG') {
+      final images = await renderPdfToImages(
+        pdfBytes,
+        format: format.toLowerCase(),
+      );
+      if (images.isEmpty) {
+        throw Exception('No images could be generated from PDF');
+      }
+      return images.first;
+    }
+    return compute(_exportFromPdfIsolate, <String, dynamic>{
+      'format': format,
+      'pdfBytes': pdfBytes,
+      'baseTitle': baseTitle,
+    });
+  }
+
   /// PDF to Page Images in pure Dart/Flutter via Printing.raster
   static Future<List<Uint8List>> renderPdfToImages(
     Uint8List pdfBytes, {
@@ -2023,15 +2138,18 @@ $spineBuf
     double dpi = 150.0,
   }) async {
     final images = <Uint8List>[];
+    final wantJpg =
+        format.toLowerCase() == 'jpg' || format.toLowerCase() == 'jpeg';
     await for (final page in Printing.raster(pdfBytes, dpi: dpi)) {
-      if (format.toLowerCase() == 'jpg' || format.toLowerCase() == 'jpeg') {
-        final decoded = img.decodeImage(await page.toPng());
-        if (decoded != null) {
-          images.add(Uint8List.fromList(img.encodeJpg(decoded, quality: 90)));
+      final pngBytes = await page.toPng();
+      if (wantJpg) {
+        final jpgBytes = await compute(_encodePngToJpgIsolate, pngBytes);
+        if (jpgBytes != null) {
+          images.add(jpgBytes);
           continue;
         }
       }
-      images.add(await page.toPng());
+      images.add(pngBytes);
     }
     return images;
   }
@@ -2100,14 +2218,14 @@ $spineBuf
         chunk.add(b);
       } else {
         if (chunk.length >= 4) {
-          buffer.write(String.fromCharCodes(chunk));
+          buffer.write(latin1.decode(chunk));
           buffer.write('\n');
         }
         chunk.clear();
       }
     }
     if (chunk.length >= 4) {
-      buffer.write(String.fromCharCodes(chunk));
+      buffer.write(latin1.decode(chunk));
     }
     return buffer.toString().trim();
   }

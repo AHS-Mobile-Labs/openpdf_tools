@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
+import 'package:flutter/foundation.dart' show compute, debugPrint, kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -7,43 +7,224 @@ import 'package:openpdf_tools/utils/output_path_helper.dart';
 import 'package:openpdf_tools/utils/platform_helper.dart';
 import 'package:syncfusion_flutter_pdf/pdf.dart';
 
+Future<Uint8List> _mergePdfBytesIsolate(List<Uint8List> pdfBytesList) async {
+  final output = PdfDocument();
+  final loadedDocuments = <PdfDocument>[];
+  try {
+    for (final inputBytes in pdfBytesList) {
+      final input = PdfDocument(inputBytes: inputBytes);
+      loadedDocuments.add(input);
+      for (var pageIndex = 0; pageIndex < input.pages.count; pageIndex++) {
+        PdfManipulationService._copyPage(input.pages[pageIndex], output);
+        if (kIsWeb && pageIndex % 5 == 4) {
+          await Future<void>.delayed(Duration.zero);
+        }
+      }
+      if (kIsWeb) {
+        await Future<void>.delayed(Duration.zero);
+      }
+    }
+    final bytes = await output.save();
+    return Uint8List.fromList(bytes);
+  } finally {
+    output.dispose();
+    for (final document in loadedDocuments) {
+      document.dispose();
+    }
+  }
+}
+
+int _getPageCountFromBytesIsolate(Uint8List bytes) {
+  try {
+    final doc = PdfDocument(inputBytes: bytes);
+    final count = doc.pages.count;
+    doc.dispose();
+    return count;
+  } catch (_) {
+    return 0;
+  }
+}
+
+Future<int> _getPageCountFromFileIsolate(String pdfPath) async {
+  final bytes = await File(pdfPath).readAsBytes();
+  final document = PdfDocument(inputBytes: bytes);
+  try {
+    return document.pages.count;
+  } finally {
+    document.dispose();
+  }
+}
+
+Future<String> _mergeFilesWithSyncfusionIsolate(
+  Map<String, dynamic> args,
+) async {
+  final pdfPaths = List<String>.from(args['pdfPaths'] as List);
+  final outputPath = args['outputPath'] as String;
+  final output = PdfDocument();
+  final loadedDocuments = <PdfDocument>[];
+  try {
+    for (final pdfPath in pdfPaths) {
+      final inputBytes = await File(pdfPath).readAsBytes();
+      final input = PdfDocument(inputBytes: inputBytes);
+      loadedDocuments.add(input);
+      for (var pageIndex = 0; pageIndex < input.pages.count; pageIndex++) {
+        PdfManipulationService._copyPage(input.pages[pageIndex], output);
+      }
+    }
+    await PdfManipulationService._writePdf(output, outputPath);
+    return outputPath;
+  } finally {
+    output.dispose();
+    for (final document in loadedDocuments) {
+      document.dispose();
+    }
+  }
+}
+
+Future<List<Uint8List>> _splitPdfBytesIsolate(
+  Map<String, dynamic> args,
+) async {
+  final inputBytes = args['inputBytes'] as Uint8List;
+  final pages = (args['pages'] as List?)?.cast<int>();
+  final input = PdfDocument(inputBytes: inputBytes);
+  try {
+    final pageCount = input.pages.count;
+    if (pageCount <= 0) {
+      throw Exception('PDF has no pages');
+    }
+    final selectedPages = pages != null && pages.isNotEmpty
+        ? pages
+        : List.generate(pageCount, (i) => i + 1);
+    final results = <Uint8List>[];
+    for (final pageNumber in selectedPages) {
+      if (pageNumber < 1 || pageNumber > pageCount) {
+        throw Exception('Page $pageNumber is outside 1-$pageCount');
+      }
+      final output = PdfDocument();
+      try {
+        PdfManipulationService._copyPage(input.pages[pageNumber - 1], output);
+        final bytes = await output.save();
+        results.add(Uint8List.fromList(bytes));
+      } finally {
+        output.dispose();
+      }
+      if (kIsWeb) {
+        await Future<void>.delayed(Duration.zero);
+      }
+    }
+    return results;
+  } finally {
+    input.dispose();
+  }
+}
+
+Future<Uint8List> _splitPdfRangeBytesIsolate(
+  Map<String, dynamic> args,
+) async {
+  final inputBytes = args['inputBytes'] as Uint8List;
+  final startPage = args['startPage'] as int;
+  final endPage = args['endPage'] as int;
+  final input = PdfDocument(inputBytes: inputBytes);
+  final output = PdfDocument();
+  try {
+    final pageCount = input.pages.count;
+    if (startPage > pageCount) {
+      throw Exception('Start page is outside the PDF page count');
+    }
+    final end = endPage.clamp(1, pageCount).toInt();
+    for (var pageNumber = startPage; pageNumber <= end; pageNumber++) {
+      PdfManipulationService._copyPage(input.pages[pageNumber - 1], output);
+    }
+    final bytes = await output.save();
+    return Uint8List.fromList(bytes);
+  } finally {
+    output.dispose();
+    input.dispose();
+  }
+}
+
+Future<List<String>> _splitFilesWithSyncfusionIsolate(
+  Map<String, dynamic> args,
+) async {
+  final pdfPath = args['pdfPath'] as String;
+  final outputPaths = List<String>.from(args['outputPaths'] as List);
+  final selectedPages = List<int>.from(args['selectedPages'] as List);
+  final input = PdfDocument(inputBytes: await File(pdfPath).readAsBytes());
+  try {
+    for (var i = 0; i < selectedPages.length; i++) {
+      final pageNumber = selectedPages[i];
+      final output = PdfDocument();
+      try {
+        PdfManipulationService._copyPage(input.pages[pageNumber - 1], output);
+        await PdfManipulationService._writePdf(output, outputPaths[i]);
+      } finally {
+        output.dispose();
+      }
+    }
+    return outputPaths;
+  } finally {
+    input.dispose();
+  }
+}
+
+Future<String> _splitRangeWithSyncfusionIsolate(
+  Map<String, dynamic> args,
+) async {
+  final pdfPath = args['pdfPath'] as String;
+  final startPage = args['startPage'] as int;
+  final endPage = args['endPage'] as int;
+  final outputPath = args['outputPath'] as String;
+  final input = PdfDocument(inputBytes: await File(pdfPath).readAsBytes());
+  final output = PdfDocument();
+  try {
+    final pageCount = input.pages.count;
+    if (startPage > pageCount) {
+      throw Exception('Start page is outside the PDF page count');
+    }
+    final end = endPage.clamp(1, pageCount).toInt();
+    for (var pageNumber = startPage; pageNumber <= end; pageNumber++) {
+      PdfManipulationService._copyPage(input.pages[pageNumber - 1], output);
+    }
+    await PdfManipulationService._writePdf(output, outputPath);
+    return outputPath;
+  } finally {
+    output.dispose();
+    input.dispose();
+  }
+}
+
 class PdfManipulationService {
   static const platform = MethodChannel('com.openpdf.tools/pdfManipulation');
+  static final Map<String, bool> _toolAvailabilityCache = <String, bool>{};
+
+  static Future<bool> _isToolAvailable(String executable) async {
+    if (!PlatformHelper.isDesktop) return false;
+    final cached = _toolAvailabilityCache[executable];
+    if (cached != null) return cached;
+    var available = false;
+    try {
+      final probeCmd = PlatformHelper.isWindows ? 'where' : 'which';
+      final result = await Process.run(probeCmd, [executable]);
+      available = result.exitCode == 0;
+    } catch (_) {
+      available = false;
+    }
+    _toolAvailabilityCache[executable] = available;
+    return available;
+  }
 
   static Future<Uint8List> mergePdfBytes(List<Uint8List> pdfBytesList) async {
     if (pdfBytesList.length < 2) {
       throw Exception('Please select at least 2 PDF files to merge');
     }
-    final output = PdfDocument();
-    final loadedDocuments = <PdfDocument>[];
-    try {
-      for (final inputBytes in pdfBytesList) {
-        final input = PdfDocument(inputBytes: inputBytes);
-        loadedDocuments.add(input);
-        for (var pageIndex = 0; pageIndex < input.pages.count; pageIndex++) {
-          _copyPage(input.pages[pageIndex], output);
-        }
-      }
-      final bytes = await output.save();
-      return Uint8List.fromList(bytes);
-    } finally {
-      output.dispose();
-      for (final document in loadedDocuments) {
-        document.dispose();
-      }
-    }
+    return compute(_mergePdfBytesIsolate, pdfBytesList);
   }
 
-  static int getPageCountFromBytes(Uint8List bytes) {
-    try {
-      final doc = PdfDocument(inputBytes: bytes);
-      final count = doc.pages.count;
-      doc.dispose();
-      return count;
-    } catch (_) {
-      return 0;
-    }
-  }
+  static int getPageCountFromBytes(Uint8List bytes) =>
+      _getPageCountFromBytesIsolate(bytes);
+
+  static Future<int> getPageCountFromBytesAsync(Uint8List bytes) =>
+      compute(_getPageCountFromBytesIsolate, bytes);
 
   static Future<String> mergePdfs(List<String> pdfPaths) async {
     if (pdfPaths.isEmpty) {
@@ -102,33 +283,18 @@ class PdfManipulationService {
   static Future<String> _mergeWithSyncfusion(
     List<String> pdfPaths,
     String outputPath,
-  ) async {
-    final output = PdfDocument();
-    final loadedDocuments = <PdfDocument>[];
-    try {
-      for (final pdfPath in pdfPaths) {
-        final inputBytes = await File(pdfPath).readAsBytes();
-        final input = PdfDocument(inputBytes: inputBytes);
-        loadedDocuments.add(input);
-        for (var pageIndex = 0; pageIndex < input.pages.count; pageIndex++) {
-          _copyPage(input.pages[pageIndex], output);
-        }
-      }
-      await _writePdf(output, outputPath);
-      return outputPath;
-    } finally {
-      output.dispose();
-      for (final document in loadedDocuments) {
-        document.dispose();
-      }
-    }
+  ) {
+    return compute(_mergeFilesWithSyncfusionIsolate, <String, dynamic>{
+      'pdfPaths': pdfPaths,
+      'outputPath': outputPath,
+    });
   }
 
   static Future<String?> _tryMergeWithQpdf(
     List<String> pdfPaths,
     String outputPath,
   ) async {
-    if (!PlatformHelper.isDesktop) return null;
+    if (!await _isToolAvailable('qpdf')) return null;
     try {
       final args = ['--empty', '--pages'];
       for (final pdfPath in pdfPaths) {
@@ -147,7 +313,7 @@ class PdfManipulationService {
     List<String> pdfPaths,
     String outputPath,
   ) async {
-    if (!PlatformHelper.isDesktop) return null;
+    if (!await _isToolAvailable('pdftk')) return null;
     try {
       final args = [...pdfPaths, 'cat', 'output', outputPath];
       final result = await Process.run('pdftk', args);
@@ -162,7 +328,7 @@ class PdfManipulationService {
     List<String> pdfPaths,
     String outputPath,
   ) async {
-    if (!PlatformHelper.isDesktop) return null;
+    if (!await _isToolAvailable('gs')) return null;
     try {
       final outDir = File(outputPath).parent;
       if (!await outDir.exists()) {
@@ -198,58 +364,23 @@ class PdfManipulationService {
   static Future<List<Uint8List>> splitPdfBytes(
     Uint8List inputBytes, {
     List<int>? pages,
-  }) async {
-    final input = PdfDocument(inputBytes: inputBytes);
-    try {
-      final pageCount = input.pages.count;
-      if (pageCount <= 0) {
-        throw Exception('PDF has no pages');
-      }
-      final selectedPages = pages != null && pages.isNotEmpty
-          ? pages
-          : List.generate(pageCount, (i) => i + 1);
-      final results = <Uint8List>[];
-      for (final pageNumber in selectedPages) {
-        if (pageNumber < 1 || pageNumber > pageCount) {
-          throw Exception('Page $pageNumber is outside 1-$pageCount');
-        }
-        final output = PdfDocument();
-        try {
-          _copyPage(input.pages[pageNumber - 1], output);
-          final bytes = await output.save();
-          results.add(Uint8List.fromList(bytes));
-        } finally {
-          output.dispose();
-        }
-      }
-      return results;
-    } finally {
-      input.dispose();
-    }
+  }) {
+    return compute(_splitPdfBytesIsolate, <String, dynamic>{
+      'inputBytes': inputBytes,
+      'pages': pages,
+    });
   }
 
   static Future<Uint8List> splitPdfRangeBytes(
     Uint8List inputBytes, {
     required int startPage,
     required int endPage,
-  }) async {
-    final input = PdfDocument(inputBytes: inputBytes);
-    final output = PdfDocument();
-    try {
-      final pageCount = input.pages.count;
-      if (startPage > pageCount) {
-        throw Exception('Start page is outside the PDF page count');
-      }
-      final end = endPage.clamp(1, pageCount).toInt();
-      for (var pageNumber = startPage; pageNumber <= end; pageNumber++) {
-        _copyPage(input.pages[pageNumber - 1], output);
-      }
-      final bytes = await output.save();
-      return Uint8List.fromList(bytes);
-    } finally {
-      output.dispose();
-      input.dispose();
-    }
+  }) {
+    return compute(_splitPdfRangeBytesIsolate, <String, dynamic>{
+      'inputBytes': inputBytes,
+      'startPage': startPage,
+      'endPage': endPage,
+    });
   }
 
   static Future<List<String>> splitPdf(
@@ -270,15 +401,18 @@ class PdfManipulationService {
       if (!await tempDir.exists()) {
         await tempDir.create(recursive: true);
       }
-      if (PlatformHelper.isDesktop) {
+      if (PlatformHelper.isDesktop &&
+          (await _isToolAvailable('qpdf') ||
+              await _isToolAvailable('pdftk') ||
+              await _isToolAvailable('gs'))) {
         final selectedPages = pages != null && pages.isNotEmpty
             ? pages
             : List.generate(await _getPageCount(pdfPath), (i) => i + 1);
         if (selectedPages.isNotEmpty) {
+          final ts = DateTime.now().millisecondsSinceEpoch;
           final outputPaths = <String>[];
           for (final pageNum in selectedPages) {
-            final outputPath =
-                '${tempDir.path}/page_${pageNum}_${DateTime.now().millisecondsSinceEpoch}.pdf';
+            final outputPath = '${tempDir.path}/page_${pageNum}_$ts.pdf';
             final success = await _extractPagesTool(pdfPath, outputPath, [
               pageNum,
             ]);
@@ -299,38 +433,31 @@ class PdfManipulationService {
     String pdfPath, {
     List<int>? pages,
   }) async {
-    final input = PdfDocument(inputBytes: await File(pdfPath).readAsBytes());
-    try {
-      final pageCount = input.pages.count;
-      if (pageCount <= 0) {
-        throw Exception('PDF has no pages');
+    final pageCount = await compute(_getPageCountFromFileIsolate, pdfPath);
+    if (pageCount <= 0) {
+      throw Exception('PDF has no pages');
+    }
+    final selectedPages = pages != null && pages.isNotEmpty
+        ? pages
+        : List.generate(pageCount, (i) => i + 1);
+    final outputPaths = <String>[];
+    for (final pageNumber in selectedPages) {
+      if (pageNumber < 1 || pageNumber > pageCount) {
+        throw Exception('Page $pageNumber is outside 1-$pageCount');
       }
-      final selectedPages = pages != null && pages.isNotEmpty
-          ? pages
-          : List.generate(pageCount, (i) => i + 1);
-      final outputPaths = <String>[];
-      for (final pageNumber in selectedPages) {
-        if (pageNumber < 1 || pageNumber > pageCount) {
-          throw Exception('Page $pageNumber is outside 1-$pageCount');
-        }
-        final outputPath = await OutputPathHelper.createWorkingOutputPath(
+      outputPaths.add(
+        await OutputPathHelper.createWorkingOutputPath(
           fileName:
               '${p.basenameWithoutExtension(pdfPath)}_page_$pageNumber.pdf',
           category: OutputCategory.exports,
-        );
-        final output = PdfDocument();
-        try {
-          _copyPage(input.pages[pageNumber - 1], output);
-          await _writePdf(output, outputPath);
-        } finally {
-          output.dispose();
-        }
-        outputPaths.add(outputPath);
-      }
-      return outputPaths;
-    } finally {
-      input.dispose();
+        ),
+      );
     }
+    return compute(_splitFilesWithSyncfusionIsolate, <String, dynamic>{
+      'pdfPath': pdfPath,
+      'outputPaths': outputPaths,
+      'selectedPages': selectedPages,
+    });
   }
 
   static Future<String> splitPdfRange(
@@ -376,24 +503,13 @@ class PdfManipulationService {
     required int startPage,
     required int endPage,
     required String outputPath,
-  }) async {
-    final input = PdfDocument(inputBytes: await File(pdfPath).readAsBytes());
-    final output = PdfDocument();
-    try {
-      final pageCount = input.pages.count;
-      if (startPage > pageCount) {
-        throw Exception('Start page is outside the PDF page count');
-      }
-      final end = endPage.clamp(1, pageCount).toInt();
-      for (var pageNumber = startPage; pageNumber <= end; pageNumber++) {
-        _copyPage(input.pages[pageNumber - 1], output);
-      }
-      await _writePdf(output, outputPath);
-      return outputPath;
-    } finally {
-      output.dispose();
-      input.dispose();
-    }
+  }) {
+    return compute(_splitRangeWithSyncfusionIsolate, <String, dynamic>{
+      'pdfPath': pdfPath,
+      'startPage': startPage,
+      'endPage': endPage,
+      'outputPath': outputPath,
+    });
   }
 
   static void _copyPage(PdfPage sourcePage, PdfDocument outputDocument) {
@@ -455,6 +571,7 @@ class PdfManipulationService {
     String outputPath,
     List<int> pages,
   ) async {
+    if (!await _isToolAvailable('qpdf')) return false;
     try {
       final pageSpec = pages.join(',');
       final args = ['--pages', inputPath, pageSpec, '--', outputPath];
@@ -470,6 +587,7 @@ class PdfManipulationService {
     String outputPath,
     List<int> pages,
   ) async {
+    if (!await _isToolAvailable('pdftk')) return false;
     try {
       final args = [
         inputPath,
@@ -490,6 +608,7 @@ class PdfManipulationService {
     String outputPath,
     List<int> pages,
   ) async {
+    if (!await _isToolAvailable('gs')) return false;
     try {
       final outDir = File(outputPath).parent;
       if (!await outDir.exists()) {
@@ -517,14 +636,7 @@ class PdfManipulationService {
   static Future<int> _getPageCount(String pdfPath) async {
     try {
       try {
-        final document = PdfDocument(
-          inputBytes: await File(pdfPath).readAsBytes(),
-        );
-        try {
-          return document.pages.count;
-        } finally {
-          document.dispose();
-        }
+        return await compute(_getPageCountFromFileIsolate, pdfPath);
       } catch (e) {
         debugPrint('[PdfManipulation] Dart page count failed: $e');
       }
@@ -540,31 +652,37 @@ class PdfManipulationService {
           debugPrint('[PdfManipulation] Native page count failed: $e');
         }
       } else if (PlatformHelper.isDesktop) {
-        final result = await Process.run('pdfinfo', [pdfPath]);
-        if (result.exitCode == 0) {
-          final lines = result.stdout.toString().split('\n');
-          for (final line in lines) {
-            if (line.contains('Pages:')) {
-              final pages = line.replaceAll(RegExp(r'[^\d]'), '');
-              return int.tryParse(pages) ?? 0;
+        if (await _isToolAvailable('pdfinfo')) {
+          final result = await Process.run('pdfinfo', [pdfPath]);
+          if (result.exitCode == 0) {
+            final lines = result.stdout.toString().split('\n');
+            for (final line in lines) {
+              if (line.contains('Pages:')) {
+                final pages = line.replaceAll(RegExp(r'[^\d]'), '');
+                return int.tryParse(pages) ?? 0;
+              }
             }
           }
         }
-        final qpdfResult = await Process.run('qpdf', [
-          '--show-npages',
-          pdfPath,
-        ]);
-        if (qpdfResult.exitCode == 0) {
-          final count = int.tryParse(qpdfResult.stdout.toString().trim());
-          return count ?? 0;
+        if (await _isToolAvailable('qpdf')) {
+          final qpdfResult = await Process.run('qpdf', [
+            '--show-npages',
+            pdfPath,
+          ]);
+          if (qpdfResult.exitCode == 0) {
+            final count = int.tryParse(qpdfResult.stdout.toString().trim());
+            return count ?? 0;
+          }
         }
-        final identifyResult = await Process.run('identify', [pdfPath]);
-        if (identifyResult.exitCode == 0) {
-          final output = identifyResult.stdout.toString();
-          final matches = RegExp(r'(\d+)\]').allMatches(output);
-          if (matches.isNotEmpty) {
-            final lastMatch = matches.last.group(1);
-            return int.tryParse(lastMatch ?? '1') ?? 1;
+        if (await _isToolAvailable('identify')) {
+          final identifyResult = await Process.run('identify', [pdfPath]);
+          if (identifyResult.exitCode == 0) {
+            final output = identifyResult.stdout.toString();
+            final matches = RegExp(r'(\d+)\]').allMatches(output);
+            if (matches.isNotEmpty) {
+              final lastMatch = matches.last.group(1);
+              return int.tryParse(lastMatch ?? '1') ?? 1;
+            }
           }
         }
       }
