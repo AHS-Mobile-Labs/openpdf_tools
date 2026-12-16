@@ -1,6 +1,6 @@
 # OpenPDF Tools
 
-Fast, open-source PDF management for all platforms. View, convert, compress, merge, split, and digitally sign PDFs.
+Fast, open-source PDF management for all platforms. View, convert, compress, merge, split, and edit PDFs locally.
 
 **Flutter 3.10.7+ | Dart | 50+ formats | 6 platforms**
 
@@ -15,7 +15,6 @@ Fast, open-source PDF management for all platforms. View, convert, compress, mer
 - ✏️ **Edit** - Add text & annotations
 - 🔗 **Merge** - Combine PDFs
 - ✂️ **Split** - Extract pages
-- 🔐 **Sign** - Digital signatures
 - 📋 **History** - Recent files & favorites
 
 ## Platforms
@@ -63,6 +62,10 @@ The web app is configured with automated CI/CD via GitHub Actions:
 - **SPA Routing**: Automatically includes `404.html` fallback and `.nojekyll` bypass.
 - **Fast Loader**: Lightweight CSS preloader in `web/index.html` with graceful handoff to Flutter.
 - **Manual Deployment Script**: `./scripts/deploy_gh_pages.sh`
+
+### Multi-Platform Releases
+
+Platform installers (Android, Windows, Linux, macOS, iOS, and Web ZIP) are built only when a commit pushed to `main` includes `build:v<version>` (for example `build:v1.0.0`) or via manual workflow dispatch. See [RELEASE.md](RELEASE.md) for full details on triggers, build outputs, and Web download behavior.
 
 
 ## Star History
