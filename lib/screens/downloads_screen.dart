@@ -228,7 +228,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Showing cached release builds. Refresh when online to verify the latest GitHub release assets.',
+              'No live GitHub release found yet or currently offline. Native installers appear automatically once a release build publishes.',
               style: TextStyle(
                 fontSize: 12.5,
                 color: colors.textPrimary,
@@ -344,7 +344,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
           const SizedBox(height: 12),
           Text(
             recommendedBuild?.description ??
-                'Offline PDF toolkit for viewing, editing, conversion, compression, and signing.',
+                'Offline PDF toolkit for viewing, editing, converting, and compressing.',
             style: PremiumTypography.bodyMedium.copyWith(
               color: colors.textSecondary,
             ),
@@ -597,7 +597,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
           ),
           const SizedBox(height: 10),
           Text(
-            '100% Client-Side: All PDF parsing, compression, merging, conversion, and signing happens locally on your device.\n'
+            '100% Client-Side: All PDF parsing, compression, merging, and conversion happens locally on your device.\n'
             'Verifiable Binaries: Official releases are built in GitHub Actions from public source code.\n'
             'iOS Distribution: Unsigned IPAs require Apple Developer signing, AltStore, or TestFlight.\n'
             'Android Installation: Release APKs are ready for direct installation.',

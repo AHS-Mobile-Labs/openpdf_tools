@@ -143,16 +143,17 @@ class ToolItem {
       accentColor: PremiumColors.brandRed,
       screenBuilder: () => const PdfFromImagesScreen(),
     ),
-    ToolItem(
-      id: 'downloads',
-      title: 'Download OpenPDF Tools',
-      shortTitle: 'Downloads',
-      category: ToolCategory.viewAnnotate,
-      description: 'Native builds for Android, Windows, Linux, macOS, iOS, and Web',
-      icon: Icons.download_rounded,
-      accentColor: PremiumColors.brandRed,
-      screenBuilder: () => const DownloadsScreen(),
-    ),
+    if (kIsWeb)
+      ToolItem(
+        id: 'downloads',
+        title: 'Download OpenPDF Tools',
+        shortTitle: 'Downloads',
+        category: ToolCategory.viewAnnotate,
+        description: 'Native builds for Android, Windows, Linux, macOS, iOS, and Web',
+        icon: Icons.download_rounded,
+        accentColor: PremiumColors.brandRed,
+        screenBuilder: () => const DownloadsScreen(),
+      ),
     if (!kIsWeb)
       ToolItem(
         id: 'history',

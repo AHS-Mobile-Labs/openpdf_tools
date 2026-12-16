@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -249,19 +250,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   _buildGroupedCard(
                     colors: colors,
                     children: [
-                      _buildLinkRow(
-                        title: 'Native Downloads & Releases',
-                        subtitle: 'Android, iOS, macOS, Windows, Linux, and Web',
-                        icon: Icons.download_rounded,
-                        colors: colors,
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const DownloadsScreen(),
+                      if (kIsWeb) ...[
+                        _buildLinkRow(
+                          title: 'Native Downloads & Releases',
+                          subtitle:
+                              'Android, iOS, macOS, Windows, Linux, and Web',
+                          icon: Icons.download_rounded,
+                          colors: colors,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const DownloadsScreen(),
+                            ),
                           ),
                         ),
-                      ),
-                      Divider(height: 1, indent: 56, color: colors.divider),
+                        Divider(height: 1, indent: 56, color: colors.divider),
+                      ],
                       _buildLinkRow(
                         title: 'GitHub Repository',
                         subtitle: 'View source code and release notes',

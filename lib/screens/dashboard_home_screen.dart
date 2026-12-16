@@ -149,7 +149,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
                       onFileSelected: _handlePickPdf,
                       isCompact: isMobile,
                     ),
-                    if (isMobile) ...[
+                    if (kIsWeb && isMobile) ...[
                       const SizedBox(height: 16),
                       _buildMobileDownloadsRow(colors),
                     ],

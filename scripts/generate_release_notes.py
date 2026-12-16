@@ -29,7 +29,7 @@ def generate_release_notes(version, artifact_dir="artifacts"):
     notes.append("### ✨ Key Features in this Release")
     notes.append("- **Continuous PDF Scrolling**: Seamless vertical document reading experience with synchronized page indicators.")
     notes.append("- **Multi-Platform Native Builds**: Standalone packages for Android, Windows, Linux, macOS, iOS, and Web.")
-    notes.append("- **Complete PDF Toolkit**: Merge, split, compress, edit annotations, convert to/from PDF, cryptographic PKCS#7 signing, and repair damaged files.")
+    notes.append("- **Complete PDF Toolkit**: Merge, split, compress, edit annotations, convert to/from PDF, and repair damaged files.")
     notes.append("- **100% Client-Side**: No cloud servers, no trackers, zero data leakage.\n")
 
     notes.append("### 📦 Available Platform Packages\n")

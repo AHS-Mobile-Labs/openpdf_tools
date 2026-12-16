@@ -121,6 +121,10 @@ class ReleaseDownloadService {
   static const String _repoName = 'openpdf_tools';
   static const String _githubLatestApi =
       'https://api.github.com/repos/$_repoOwner/$_repoName/releases/latest';
+  static const String _githubReleasesApi =
+      'https://api.github.com/repos/$_repoOwner/$_repoName/releases?per_page=1';
+  static const String _releasesPageUrl =
+      'https://github.com/$_repoOwner/$_repoName/releases';
   static const String _webAppUrl =
       'https://ahs-mobile-labs.github.io/openpdf_tools/';
 
@@ -155,6 +159,27 @@ class ReleaseDownloadService {
         _cacheTimestamp = DateTime.now();
         return release;
       }
+
+      final listResponse = await http
+          .get(
+            Uri.parse(_githubReleasesApi),
+            headers: {'Accept': 'application/vnd.github.v3+json'},
+          )
+          .timeout(const Duration(seconds: 8));
+
+      if (listResponse.statusCode == 200) {
+        final List<dynamic> list =
+            jsonDecode(listResponse.body) as List<dynamic>;
+        if (list.isNotEmpty && list.first is Map<String, dynamic>) {
+          final release = _parseGitHubRelease(
+            list.first as Map<String, dynamic>,
+            isFallback: false,
+          );
+          _cachedRelease = release;
+          _cacheTimestamp = DateTime.now();
+          return release;
+        }
+      }
     } catch (e) {
       debugPrint(
         '[ReleaseDownloadService] Failed to fetch live GitHub release: $e',
@@ -178,9 +203,7 @@ class ReleaseDownloadService {
     final publishedAt = publishedStr != null
         ? DateTime.tryParse(publishedStr)
         : null;
-    final htmlUrl =
-        data['html_url'] as String? ??
-        'https://github.com/$_repoOwner/$_repoName/releases';
+    final htmlUrl = data['html_url'] as String? ?? _releasesPageUrl;
     final body = data['body'] as String? ?? '';
 
     final rawAssets = (data['assets'] as List<dynamic>?) ?? [];
@@ -221,7 +244,7 @@ class ReleaseDownloadService {
       tagName: version,
       name: 'OpenPDF Tools $version',
       publishedAt: DateTime.now(),
-      htmlUrl: 'https://github.com/$_repoOwner/$_repoName/releases/latest',
+      htmlUrl: _releasesPageUrl,
       body: 'Production multi-platform builds for OpenPDF Tools.',
       downloads: _buildPlatformDownloads([], version),
       isFallback: true,

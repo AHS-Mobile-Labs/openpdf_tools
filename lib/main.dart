@@ -228,9 +228,9 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
       'convert_from': 8,
       'images_to_pdf': 9,
       'repair': 10,
-      'downloads': 11,
-      if (!kIsWeb) 'history': 12,
-      'settings': kIsWeb ? 12 : 13,
+      if (kIsWeb) 'downloads': 11,
+      if (!kIsWeb) 'history': 11,
+      'settings': 12,
     };
 
     _mobileNavItems = [
@@ -341,12 +341,13 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
         section: 'Document Tools',
         builder: (_) => const RepairPdfScreen(),
       ),
-      ModernNavigationItem(
-        icon: Icons.download_rounded,
-        label: 'Downloads',
-        section: 'App & Library',
-        builder: (_) => const DownloadsScreen(),
-      ),
+      if (kIsWeb)
+        ModernNavigationItem(
+          icon: Icons.download_rounded,
+          label: 'Downloads',
+          section: 'App & Library',
+          builder: (_) => const DownloadsScreen(),
+        ),
       if (!kIsWeb)
         ModernNavigationItem(
           icon: Icons.history_rounded,
@@ -714,30 +715,32 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 4),
-                IconButton(
-                  icon: Icon(
-                    Icons.download_outlined,
-                    size: 19,
-                    color: _selectedIndex == _toolIdToIndex['downloads']
-                        ? colors.accent
-                        : colors.textSecondary,
+                if (kIsWeb) ...[
+                  const SizedBox(width: 4),
+                  IconButton(
+                    icon: Icon(
+                      Icons.download_outlined,
+                      size: 19,
+                      color: _selectedIndex == _toolIdToIndex['downloads']
+                          ? colors.accent
+                          : colors.textSecondary,
+                    ),
+                    tooltip: 'Downloads',
+                    onPressed: () {
+                      final downloadsIdx = _toolIdToIndex['downloads'];
+                      if (downloadsIdx != null) {
+                        setState(() => _selectedIndex = downloadsIdx);
+                      } else {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const DownloadsScreen(),
+                          ),
+                        );
+                      }
+                    },
                   ),
-                  tooltip: 'Downloads',
-                  onPressed: () {
-                    final downloadsIdx = _toolIdToIndex['downloads'];
-                    if (downloadsIdx != null) {
-                      setState(() => _selectedIndex = downloadsIdx);
-                    } else {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const DownloadsScreen(),
-                        ),
-                      );
-                    }
-                  },
-                ),
+                ],
                 IconButton(
                   icon: Icon(
                     Icons.settings_outlined,

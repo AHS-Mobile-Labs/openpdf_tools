@@ -17,8 +17,13 @@ def parse_version(input_text):
 
     text = input_text.strip()
 
-    # 1. Check for standard commit format: Build:v1.0.0 or Build:1.0.0
-    commit_match = re.search(r'(?:^|\n)\s*Build:v?([0-9]+\.[0-9]+\.[0-9]+(?:[-+][a-zA-Z0-9.]+)?)\s*(?:\n|$)', text)
+    # 1. Check for release commit marker anywhere in the message:
+    #    e.g. "build:v1.0.0", "Build:v1.0.0", "release: ... build:v1.0.0"
+    commit_match = re.search(
+        r'(?:^|[\s,(])build:v?([0-9]+\.[0-9]+\.[0-9]+(?:[-+][a-zA-Z0-9.]+)?)(?=$|[\s,.)])',
+        text,
+        re.IGNORECASE,
+    )
     if commit_match:
         ver = commit_match.group(1)
         return {

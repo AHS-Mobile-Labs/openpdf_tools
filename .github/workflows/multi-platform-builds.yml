@@ -116,6 +116,7 @@ jobs:
   build-android:
     name: Build Android (APK & AAB)
     needs: prepare
+    if: needs.prepare.outputs.is_release == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -130,6 +131,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.41.6'
           channel: 'stable'
           cache: true
 
@@ -184,6 +186,7 @@ jobs:
   build-windows:
     name: Build Windows (x64)
     needs: prepare
+    if: needs.prepare.outputs.is_release == 'true'
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -192,6 +195,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.41.6'
           channel: 'stable'
           cache: true
 
@@ -232,6 +236,7 @@ jobs:
   build-linux:
     name: Build Linux (x86_64)
     needs: prepare
+    if: needs.prepare.outputs.is_release == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -245,6 +250,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.41.6'
           channel: 'stable'
           cache: true
 
@@ -275,6 +281,7 @@ jobs:
   build-macos:
     name: Build macOS (Universal)
     needs: prepare
+    if: needs.prepare.outputs.is_release == 'true'
     runs-on: macos-latest
     steps:
       - name: Checkout repository
@@ -283,6 +290,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.41.6'
           channel: 'stable'
           cache: true
 
@@ -317,6 +325,7 @@ jobs:
   build-ios:
     name: Build iOS (Unsigned)
     needs: prepare
+    if: needs.prepare.outputs.is_release == 'true'
     runs-on: macos-latest
     steps:
       - name: Checkout repository
@@ -325,6 +334,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.41.6'
           channel: 'stable'
           cache: true
 
@@ -357,6 +367,7 @@ jobs:
   build-web:
     name: Build Web (Release)
     needs: prepare
+    if: needs.prepare.outputs.is_release == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -365,6 +376,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.41.6'
           channel: 'stable'
           cache: true
 
@@ -402,7 +414,7 @@ jobs:
       - build-macos
       - build-ios
       - build-web
-    if: always() && needs.prepare.outputs.is_release == 'true'
+    if: (!cancelled()) && needs.prepare.outputs.is_release == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
