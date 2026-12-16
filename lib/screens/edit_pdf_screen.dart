@@ -55,7 +55,7 @@ class TextElement {
     required this.text,
     required this.position,
     this.fontSize = 18.0,
-    this.color = Colors.black,
+    this.color = PdfInkColors.inkBlack,
     this.isBold = false,
     this.backgroundColor,
   });
@@ -86,7 +86,7 @@ class WatermarkElement {
 
   WatermarkElement({
     required this.text,
-    this.color = const Color(0xFFE53935),
+    this.color = PdfInkColors.stampConfidential,
     this.opacity = 0.35,
     this.angleDegrees = -45,
     this.fontSize = 38,
@@ -173,10 +173,10 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
 
   // Selected tool & drawing settings
   EditorTool _activeTool = EditorTool.select;
-  Color _penColor = Colors.black;
+  Color _penColor = PdfInkColors.inkBlack;
   double _penWidth = 3.0;
 
-  Color _highlighterColor = const Color(0x66FFEB3B); // Translucent yellow
+  Color _highlighterColor = PdfInkColors.highlightYellow;
   final double _highlighterWidth = 20.0;
 
   bool _isWhiteout = false;
@@ -395,6 +395,7 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
       return;
     }
 
+    final colors = context.appColors;
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -408,9 +409,12 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: colors.error,
+              foregroundColor: colors.onError,
+            ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete', style: TextStyle(color: Colors.white)),
+            child: const Text('Delete'),
           ),
         ],
       ),
@@ -441,6 +445,7 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
   void _clearCurrentPage() {
     final edits = _getEditsForPage(_currentPageIndex);
     if (edits.isEmpty) return;
+    final colors = context.appColors;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -454,7 +459,10 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: colors.error,
+              foregroundColor: colors.onError,
+            ),
             onPressed: () {
               Navigator.pop(ctx);
               setState(() {
@@ -463,7 +471,7 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                 _selectedImageId = null;
               });
             },
-            child: const Text('Clear', style: TextStyle(color: Colors.white)),
+            child: const Text('Clear'),
           ),
         ],
       ),
@@ -472,25 +480,19 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
 
   // --- ADD TEXT DIALOG ---
   void _openAddTextDialog({TextElement? existing}) {
+    final colors = context.appColors;
     final textController = TextEditingController(text: existing?.text ?? '');
     double fontSize = existing?.fontSize ?? 18.0;
-    Color textColor = existing?.color ?? Colors.black;
+    Color textColor = existing?.color ?? PdfInkColors.inkBlack;
     bool isBold = existing?.isBold ?? false;
     Color? bgColor = existing?.backgroundColor;
 
-    final palette = [
-      Colors.black,
-      const Color(0xFF1565C0),
-      const Color(0xFFC62828),
-      const Color(0xFF2E7D32),
-      const Color(0xFF6A1B9A),
-      const Color(0xFFE65100),
-    ];
+    final palette = PdfInkColors.textPalette;
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: colors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -584,7 +586,7 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                             color: c,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: isSelected ? Colors.blue : Colors.grey,
+                              color: isSelected ? colors.info : colors.divider,
                               width: isSelected ? 3 : 1,
                             ),
                           ),
@@ -618,7 +620,7 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                   Switch(
                     value: bgColor != null,
                     onChanged: (v) => setSheetState(() {
-                      bgColor = v ? const Color(0x55FFEB3B) : null;
+                      bgColor = v ? PdfInkColors.highlightYellow : null;
                     }),
                   ),
                 ],
@@ -626,8 +628,8 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
               const SizedBox(height: 16),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFC6302C),
-                  foregroundColor: Colors.white,
+                  backgroundColor: colors.primary,
+                  foregroundColor: colors.onPrimary,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -684,14 +686,15 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
 
   // --- SIGNATURE PAD MODAL ---
   void _openSignaturePad() {
+    final colors = context.appColors;
     final strokes = <List<Offset>>[];
     List<Offset>? currentStroke;
-    Color inkColor = const Color(0xFF0D47A1);
+    Color inkColor = PdfInkColors.inkBlue;
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: colors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -711,9 +714,13 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
+                  Text(
                     'Draw Your Signature',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: colors.textPrimary,
+                    ),
                   ),
                   IconButton(
                     icon: const Icon(Icons.close),
@@ -722,24 +729,18 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                 ],
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Sign with your finger on the pad below:',
-                style: TextStyle(fontSize: 13, color: Colors.grey),
+                style: TextStyle(fontSize: 13, color: colors.textSecondary),
               ),
               const SizedBox(height: 12),
               Container(
                 height: 200,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: PdfInkColors.paperWhite,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.grey.shade400, width: 1.5),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 8,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+                  border: Border.all(color: colors.divider, width: 1.5),
+                  boxShadow: PremiumShadows.subtleCard(colors.isDark),
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(16),
@@ -752,7 +753,7 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                         bottom: 40,
                         child: Container(
                           height: 1,
-                          color: Colors.grey.shade300,
+                          color: AppPaletteTokens.lightDivider,
                         ),
                       ),
                       Positioned(
@@ -762,7 +763,7 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                           'Sign above line',
                           style: TextStyle(
                             fontSize: 10,
-                            color: Colors.grey.shade400,
+                            color: AppPaletteTokens.lightTextTertiary,
                           ),
                         ),
                       ),
@@ -803,17 +804,17 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                       ),
                       GestureDetector(
                         onTap: () => setSheetState(
-                          () => inkColor = const Color(0xFF0D47A1),
+                          () => inkColor = PdfInkColors.inkBlue,
                         ),
                         child: Container(
                           width: 24,
                           height: 24,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF0D47A1),
+                            color: PdfInkColors.inkBlue,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: inkColor == const Color(0xFF0D47A1)
-                                  ? Colors.blue
+                              color: inkColor == PdfInkColors.inkBlue
+                                  ? colors.info
                                   : Colors.transparent,
                               width: 2,
                             ),
@@ -822,16 +823,18 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                       ),
                       const SizedBox(width: 8),
                       GestureDetector(
-                        onTap: () => setSheetState(() => inkColor = Colors.black),
+                        onTap: () => setSheetState(
+                          () => inkColor = PdfInkColors.inkBlack,
+                        ),
                         child: Container(
                           width: 24,
                           height: 24,
                           decoration: BoxDecoration(
-                            color: Colors.black,
+                            color: PdfInkColors.inkBlack,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: inkColor == Colors.black
-                                  ? Colors.blue
+                              color: inkColor == PdfInkColors.inkBlack
+                                  ? colors.info
                                   : Colors.transparent,
                               width: 2,
                             ),
@@ -850,8 +853,8 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
               const SizedBox(height: 12),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF1565C0),
-                  foregroundColor: Colors.white,
+                  backgroundColor: colors.primary,
+                  foregroundColor: colors.onPrimary,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -932,13 +935,14 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
 
   // --- STAMP & WATERMARK MODAL ---
   void _openStampDialog() {
+    final colors = context.appColors;
     final quickStamps = [
-      {'text': 'APPROVED', 'color': const Color(0xFF2E7D32)},
-      {'text': 'CONFIDENTIAL', 'color': const Color(0xFFC62828)},
-      {'text': 'DRAFT', 'color': const Color(0xFFEF6C00)},
-      {'text': 'PAID', 'color': const Color(0xFF1565C0)},
-      {'text': 'URGENT', 'color': const Color(0xFFD84315)},
-      {'text': 'FINAL', 'color': const Color(0xFF00695C)},
+      {'text': 'APPROVED', 'color': PdfInkColors.stampApproved},
+      {'text': 'CONFIDENTIAL', 'color': PdfInkColors.stampConfidential},
+      {'text': 'DRAFT', 'color': PdfInkColors.stampDraft},
+      {'text': 'PAID', 'color': PdfInkColors.stampPaid},
+      {'text': 'URGENT', 'color': PdfInkColors.stampUrgent},
+      {'text': 'FINAL', 'color': PdfInkColors.stampFinal},
     ];
 
     final customController = TextEditingController();
@@ -949,7 +953,7 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: colors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -1092,8 +1096,8 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
               const SizedBox(height: 16),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFC6302C),
-                  foregroundColor: Colors.white,
+                  backgroundColor: colors.primary,
+                  foregroundColor: colors.onPrimary,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -1105,7 +1109,7 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                   Navigator.pop(ctx);
                   _applyWatermark(
                     text: text,
-                    color: const Color(0xFFC62828),
+                    color: PdfInkColors.stampConfidential,
                     opacity: opacity,
                     angle: angle,
                     applyToAll: applyToAll,
@@ -1446,6 +1450,7 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
     required int byteCount,
     Uint8List? webBytes,
   }) {
+    final colors = context.appColors;
     final sizeKb = (byteCount / 1024).toStringAsFixed(1);
     showDialog(
       context: context,
@@ -1453,10 +1458,10 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
-          children: const [
-            Icon(Icons.check_circle, color: Color(0xFF2E7D32), size: 28),
-            SizedBox(width: 10),
-            Text('PDF Saved!'),
+          children: [
+            Icon(Icons.check_circle, color: colors.success, size: 28),
+            const SizedBox(width: 10),
+            const Text('PDF Saved!'),
           ],
         ),
         content: Column(
@@ -1473,12 +1478,16 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: Colors.grey.withValues(alpha: 0.1),
+                color: colors.surfaceSecondary,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 kIsWeb ? 'Downloaded to browser' : displayPath,
-                style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontFamily: 'monospace',
+                  color: colors.textSecondary,
+                ),
               ),
             ),
           ],
@@ -1499,8 +1508,8 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
             ),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFC6302C),
-              foregroundColor: Colors.white,
+              backgroundColor: colors.primary,
+              foregroundColor: colors.onPrimary,
             ),
             onPressed: () {
               Navigator.pop(ctx);
@@ -1541,10 +1550,10 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.appColors;
 
     return Scaffold(
-      backgroundColor: PremiumColors.bg(isDark),
+      backgroundColor: colors.bg,
       appBar: AppBar(
         title: Text(
           _pdfPath != null ? p.basename(_pdfPath!) : 'Edit PDF',
@@ -1566,8 +1575,8 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: PremiumColors.brandRed,
-                  foregroundColor: Colors.white,
+                  backgroundColor: colors.primary,
+                  foregroundColor: colors.onPrimary,
                   elevation: 0,
                   minimumSize: const Size(0, 34),
                   padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -1579,12 +1588,12 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                 ),
                 onPressed: _isSaving ? null : _saveAndExportPdf,
                 icon: _isSaving
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 14,
                         height: 14,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: colors.onPrimary,
                         ),
                       )
                     : const Icon(Icons.save_outlined, size: 16),
@@ -1596,25 +1605,27 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
         ],
       ),
       body: _isLoadingDoc
-          ? const Center(
+          ? Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  CircularProgressIndicator(color: PremiumColors.brandRed),
-                  SizedBox(height: 14),
-                  Text('Loading PDF Editor...'),
+                  CircularProgressIndicator(color: colors.primary),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Loading PDF Editor...',
+                    style: TextStyle(color: colors.textSecondary),
+                  ),
                 ],
               ),
             )
           : _pdfBytes == null
-              ? _buildEmptyState(isDark)
-              : _buildStudioWorkspace(isDark),
+              ? _buildEmptyState(colors)
+              : _buildStudioWorkspace(colors),
     );
   }
 
   // --- EMPTY / FILE PICKER STATE ---
-  Widget _buildEmptyState(bool isDark) {
-    final dividerColor = PremiumColors.divider(isDark);
+  Widget _buildEmptyState(AppColorTheme colors) {
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
@@ -1625,10 +1636,10 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
             decoration: BoxDecoration(
-              color: PremiumColors.surface(isDark),
+              color: colors.surface,
               borderRadius: BorderRadius.circular(PremiumSpacing.radiusXl),
-              border: Border.all(color: dividerColor),
-              boxShadow: PremiumShadows.subtleCard(isDark),
+              border: Border.all(color: colors.divider),
+              boxShadow: PremiumShadows.subtleCard(colors.isDark),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -1637,9 +1648,7 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                   width: 52,
                   height: 52,
                   decoration: BoxDecoration(
-                    color: PremiumColors.brandRed.withValues(
-                      alpha: isDark ? 0.18 : 0.10,
-                    ),
+                    color: colors.accentSoft,
                     borderRadius: BorderRadius.circular(
                       PremiumSpacing.radiusMd,
                     ),
@@ -1647,16 +1656,14 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                   child: Icon(
                     Icons.edit_note_rounded,
                     size: 28,
-                    color: isDark
-                        ? PremiumColors.brandRedDarkMode
-                        : PremiumColors.brandRed,
+                    color: colors.accent,
                   ),
                 ),
                 const SizedBox(height: 16),
                 Text(
                   'Edit PDF',
                   style: PremiumTypography.displaySmall.copyWith(
-                    color: PremiumColors.textPrimary(isDark),
+                    color: colors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -1664,7 +1671,7 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                   'Annotate, draw, sign, add text, stamps, watermarks, and redact PDFs locally on your device.',
                   textAlign: TextAlign.center,
                   style: PremiumTypography.bodyMedium.copyWith(
-                    color: PremiumColors.textSecondary(isDark),
+                    color: colors.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -1673,13 +1680,13 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                   runSpacing: 8,
                   alignment: WrapAlignment.center,
                   children: [
-                    _featureChip(Icons.edit, 'Draw & Markup', isDark),
-                    _featureChip(Icons.text_fields, 'Text', isDark),
-                    _featureChip(Icons.gesture, 'Signature', isDark),
-                    _featureChip(Icons.verified_outlined, 'Stamps', isDark),
-                    _featureChip(Icons.image_outlined, 'Images', isDark),
-                    _featureChip(Icons.visibility_off_outlined, 'Redact', isDark),
-                    _featureChip(Icons.rotate_right, 'Rotate & Delete', isDark),
+                    _featureChip(Icons.edit, 'Draw & Markup', colors),
+                    _featureChip(Icons.text_fields, 'Text', colors),
+                    _featureChip(Icons.gesture, 'Signature', colors),
+                    _featureChip(Icons.verified_outlined, 'Stamps', colors),
+                    _featureChip(Icons.image_outlined, 'Images', colors),
+                    _featureChip(Icons.visibility_off_outlined, 'Redact', colors),
+                    _featureChip(Icons.rotate_right, 'Rotate & Delete', colors),
                   ],
                 ),
                 const SizedBox(height: 24),
@@ -1696,24 +1703,24 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
     );
   }
 
-  Widget _featureChip(IconData icon, String label, bool isDark) {
+  Widget _featureChip(IconData icon, String label, AppColorTheme colors) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: PremiumColors.surfaceSecondary(isDark),
+        color: colors.surfaceSecondary,
         borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
-        border: Border.all(color: PremiumColors.divider(isDark)),
+        border: Border.all(color: colors.divider),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: PremiumColors.textSecondary(isDark)),
+          Icon(icon, size: 14, color: colors.textSecondary),
           const SizedBox(width: 6),
           Text(
             label,
             style: TextStyle(
               fontSize: 12,
-              color: PremiumColors.textPrimary(isDark),
+              color: colors.textPrimary,
             ),
           ),
         ],
@@ -1722,7 +1729,7 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
   }
 
   // --- STUDIO WORKSPACE ---
-  Widget _buildStudioWorkspace(bool isDark) {
+  Widget _buildStudioWorkspace(AppColorTheme colors) {
     final edits = _getEditsForPage(_currentPageIndex);
     final currentOriginalIndex = _activeOriginalIndices[_currentPageIndex];
     final originalPageSize = _originalPageSizes[currentOriginalIndex];
@@ -1740,7 +1747,7 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
     return Column(
       children: [
         // Page Navigation Strip
-        _buildPageNavBar(isDark),
+        _buildPageNavBar(colors),
 
         // PDF Interactive Canvas
         Expanded(
@@ -1965,22 +1972,25 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
         ),
 
         // Floating Drawer for active subtool options (Pen colors, Highlighter widths, Redact toggles)
-        _buildSubtoolOptionBar(isDark),
+        _buildSubtoolOptionBar(colors),
 
         // Bottom Tool Selection Bar
-        _buildBottomToolDock(isDark),
+        _buildBottomToolDock(colors),
       ],
     );
   }
 
   // --- PAGE NAVIGATION BAR ---
-  Widget _buildPageNavBar(bool isDark) {
+  Widget _buildPageNavBar(AppColorTheme colors) {
     final total = _activeOriginalIndices.length;
     final current = _currentPageIndex + 1;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+      decoration: BoxDecoration(
+        color: colors.chrome,
+        border: Border(bottom: BorderSide(color: colors.divider)),
+      ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -2001,15 +2011,15 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFC6302C).withValues(alpha: 0.1),
+                    color: colors.accentSoft,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Text(
                     'Page $current of $total',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 13,
-                      color: Color(0xFFC6302C),
+                      color: colors.accent,
                     ),
                   ),
                 ),
@@ -2033,7 +2043,7 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
               IconButton(
                 icon: const Icon(Icons.delete_outline, size: 20),
                 tooltip: 'Delete Page',
-                color: Colors.red.shade400,
+                color: colors.error,
                 onPressed: total > 1 ? _deleteCurrentPage : null,
               ),
             ],
@@ -2044,8 +2054,10 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
   }
 
   void _showPageJumpSheet() {
+    final colors = context.appColors;
     showModalBottomSheet(
       context: context,
+      backgroundColor: colors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -2057,9 +2069,13 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
+                Text(
                   'Select Page',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: colors.textPrimary,
+                  ),
                 ),
                 const SizedBox(height: 12),
             Expanded(
@@ -2080,13 +2096,13 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                     child: Container(
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? const Color(0xFFC6302C)
-                            : Colors.grey.withValues(alpha: 0.1),
+                            ? colors.primary
+                            : colors.surfaceSecondary,
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
                           color: isSelected
-                              ? const Color(0xFFC6302C)
-                              : Colors.grey.shade300,
+                              ? colors.primary
+                              : colors.divider,
                         ),
                       ),
                       child: Center(
@@ -2094,7 +2110,9 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                           '${i + 1}',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
-                            color: isSelected ? Colors.white : null,
+                            color: isSelected
+                                ? colors.onPrimary
+                                : colors.textPrimary,
                           ),
                         ),
                       ),
@@ -2112,21 +2130,17 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
   }
 
   // --- SUBTOOL BAR (Options for Pen, Highlighter, Redact) ---
-  Widget _buildSubtoolOptionBar(bool isDark) {
+  Widget _buildSubtoolOptionBar(AppColorTheme colors) {
     if (_activeTool == EditorTool.pen) {
-      final penColors = [
-        Colors.black,
-        const Color(0xFF1565C0),
-        const Color(0xFFC62828),
-        const Color(0xFF2E7D32),
-        const Color(0xFF6A1B9A),
-        Colors.white,
-      ];
+      final penColors = PdfInkColors.penPalette;
       final widths = [2.0, 4.0, 8.0];
 
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        color: isDark ? const Color(0xFF181818) : Colors.grey.shade200,
+        decoration: BoxDecoration(
+          color: colors.surfaceSecondary,
+          border: Border(top: BorderSide(color: colors.divider)),
+        ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -2143,7 +2157,7 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                       color: c,
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: isSelected ? Colors.blue : Colors.grey,
+                        color: isSelected ? colors.info : colors.divider,
                         width: isSelected ? 2.5 : 1,
                       ),
                     ),
@@ -2163,9 +2177,7 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: isSelected
-                          ? const Color(0xFFC6302C)
-                          : Colors.transparent,
+                      color: isSelected ? colors.primary : Colors.transparent,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
@@ -2173,7 +2185,9 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
-                        color: isSelected ? Colors.white : null,
+                        color: isSelected
+                            ? colors.onPrimary
+                            : colors.textPrimary,
                       ),
                     ),
                   ),
@@ -2184,17 +2198,14 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
         ),
       );
     } else if (_activeTool == EditorTool.highlighter) {
-      final highColors = [
-        const Color(0x66FFEB3B), // Yellow
-        const Color(0x6600E676), // Green
-        const Color(0x66FF4081), // Pink
-        const Color(0x6600B0FF), // Blue
-        const Color(0x66FF9100), // Orange
-      ];
+      final highColors = PdfInkColors.highlighterPalette;
 
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        color: isDark ? const Color(0xFF181818) : Colors.grey.shade200,
+        decoration: BoxDecoration(
+          color: colors.surfaceSecondary,
+          border: Border(top: BorderSide(color: colors.divider)),
+        ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -2211,7 +2222,9 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                       color: c.withValues(alpha: 1.0),
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: isSelected ? Colors.black : Colors.transparent,
+                        color: isSelected
+                            ? colors.textPrimary
+                            : Colors.transparent,
                         width: 2,
                       ),
                     ),
@@ -2219,9 +2232,13 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                 );
               }).toList(),
             ),
-            const Text(
+            Text(
               'Highlighter Mode',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: colors.textPrimary,
+              ),
             ),
           ],
         ),
@@ -2229,13 +2246,20 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
     } else if (_activeTool == EditorTool.redact) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        color: isDark ? const Color(0xFF181818) : Colors.grey.shade200,
+        decoration: BoxDecoration(
+          color: colors.surfaceSecondary,
+          border: Border(top: BorderSide(color: colors.divider)),
+        ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
+            Text(
               'Drag a rectangle to cover info:',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: colors.textPrimary,
+              ),
             ),
             Row(
               children: [
@@ -2260,13 +2284,13 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
   }
 
   // --- BOTTOM DOCK (Primary Tools) ---
-  Widget _buildBottomToolDock(bool isDark) {
+  Widget _buildBottomToolDock(AppColorTheme colors) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
-        color: PremiumColors.chrome(isDark),
+        color: colors.chrome,
         border: Border(
-          top: BorderSide(color: PremiumColors.divider(isDark)),
+          top: BorderSide(color: colors.divider),
         ),
       ),
       child: SafeArea(
@@ -2277,18 +2301,21 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
           child: Row(
             children: [
               _dockToolItem(
+                colors: colors,
                 icon: Icons.touch_app,
                 label: 'Select',
                 tool: EditorTool.select,
                 onTap: () => setState(() => _activeTool = EditorTool.select),
               ),
               _dockToolItem(
+                colors: colors,
                 icon: Icons.edit,
                 label: 'Pen',
                 tool: EditorTool.pen,
                 onTap: () => setState(() => _activeTool = EditorTool.pen),
               ),
               _dockToolItem(
+                colors: colors,
                 icon: Icons.brush,
                 label: 'Highlight',
                 tool: EditorTool.highlighter,
@@ -2296,30 +2323,35 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                     setState(() => _activeTool = EditorTool.highlighter),
               ),
               _dockToolItem(
+                colors: colors,
                 icon: Icons.text_fields,
                 label: 'Add Text',
                 tool: EditorTool.text,
                 onTap: () => _openAddTextDialog(),
               ),
               _dockToolItem(
+                colors: colors,
                 icon: Icons.gesture,
                 label: 'Signature',
                 tool: EditorTool.signature,
                 onTap: _openSignaturePad,
               ),
               _dockToolItem(
+                colors: colors,
                 icon: Icons.verified,
                 label: 'Stamps',
                 tool: EditorTool.stamp,
                 onTap: _openStampDialog,
               ),
               _dockToolItem(
+                colors: colors,
                 icon: Icons.add_photo_alternate,
                 label: 'Image',
                 tool: EditorTool.image,
                 onTap: _insertImage,
               ),
               _dockToolItem(
+                colors: colors,
                 icon: Icons.visibility_off,
                 label: 'Redact',
                 tool: EditorTool.redact,
@@ -2333,6 +2365,7 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
   }
 
   Widget _dockToolItem({
+    required AppColorTheme colors,
     required IconData icon,
     required String label,
     required EditorTool tool,
@@ -2342,9 +2375,7 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Material(
-        color: isSelected
-            ? const Color(0xFFC6302C).withValues(alpha: 0.12)
-            : Colors.transparent,
+        color: isSelected ? colors.accentSoft : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           onTap: onTap,
@@ -2357,9 +2388,7 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                 Icon(
                   icon,
                   size: 20,
-                  color: isSelected
-                      ? const Color(0xFFC6302C)
-                      : Colors.grey.shade600,
+                  color: isSelected ? colors.accent : colors.textSecondary,
                 ),
                 const SizedBox(height: 3),
                 Text(
@@ -2367,9 +2396,7 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                    color: isSelected
-                        ? const Color(0xFFC6302C)
-                        : Colors.grey.shade600,
+                    color: isSelected ? colors.accent : colors.textSecondary,
                   ),
                 ),
               ],
@@ -2386,6 +2413,7 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
     double canvasW,
     double canvasH,
   ) {
+    final colors = context.appColors;
     final isSelected = _selectedTextId == textItem.id;
     final left = textItem.position.dx * canvasW;
     final top = textItem.position.dy * canvasH;
@@ -2415,9 +2443,9 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           decoration: BoxDecoration(
             color: textItem.backgroundColor ??
-                (isSelected ? Colors.blue.withValues(alpha: 0.1) : null),
+                (isSelected ? colors.infoSoft : null),
             border: isSelected
-                ? Border.all(color: Colors.blue, width: 1.5)
+                ? Border.all(color: colors.info, width: 1.5)
                 : null,
             borderRadius: BorderRadius.circular(4),
           ),
@@ -2445,14 +2473,14 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                   },
                   child: Container(
                     padding: const EdgeInsets.all(2),
-                    decoration: const BoxDecoration(
-                      color: Colors.red,
+                    decoration: BoxDecoration(
+                      color: colors.error,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.close,
                       size: 10,
-                      color: Colors.white,
+                      color: colors.onError,
                     ),
                   ),
                 ),
@@ -2470,6 +2498,7 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
     double canvasW,
     double canvasH,
   ) {
+    final colors = context.appColors;
     final isSelected = _selectedImageId == imgItem.id;
     final left = imgItem.position.dx * canvasW;
     final top = imgItem.position.dy * canvasH;
@@ -2501,7 +2530,7 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
           height: height,
           decoration: BoxDecoration(
             border: isSelected
-                ? Border.all(color: Colors.blue, width: 1.5)
+                ? Border.all(color: colors.info, width: 1.5)
                 : null,
           ),
           child: Stack(
@@ -2523,14 +2552,14 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                     },
                     child: Container(
                       padding: const EdgeInsets.all(3),
-                      decoration: const BoxDecoration(
-                        color: Colors.red,
+                      decoration: BoxDecoration(
+                        color: colors.error,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.close,
                         size: 12,
-                        color: Colors.white,
+                        color: colors.onError,
                       ),
                     ),
                   ),
@@ -2552,14 +2581,14 @@ class _EditPdfScreenState extends State<EditPdfScreen> {
                     },
                     child: Container(
                       padding: const EdgeInsets.all(3),
-                      decoration: const BoxDecoration(
-                        color: Colors.blue,
+                      decoration: BoxDecoration(
+                        color: colors.info,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.aspect_ratio,
                         size: 12,
-                        color: Colors.white,
+                        color: colors.onPrimary,
                       ),
                     ),
                   ),
@@ -2725,7 +2754,7 @@ class _ActiveInteractionPainter extends CustomPainter {
       canvas.drawRect(rect, paint);
 
       final borderPaint = Paint()
-        ..color = Colors.blue
+        ..color = AppPaletteTokens.infoLight
         ..strokeWidth = 1.5
         ..style = PaintingStyle.stroke;
 

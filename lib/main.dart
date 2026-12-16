@@ -513,9 +513,11 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
   }
 
   Widget _buildMobileLayout() {
+    final colors = context.appColors;
     final effectiveIndex = _selectedIndex.clamp(0, _mobileNavItems.length - 1);
 
     return Scaffold(
+      backgroundColor: colors.bg,
       extendBody: true,
       body: IndexedStack(
         index: effectiveIndex,
@@ -530,17 +532,17 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
   }
 
   Widget _buildDesktopLayout() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.appColors;
     final width = MediaQuery.of(context).size.width;
     final effectiveIndex = _selectedIndex.clamp(0, _navigationItems.length - 1);
     final currentItem = _navigationItems[effectiveIndex];
     final isExpanded = _userSidebarExpanded ?? (width >= 960);
 
     return Scaffold(
-      backgroundColor: PremiumColors.bg(isDark),
+      backgroundColor: colors.bg,
       body: Column(
         children: [
-          _buildDesktopTopBar(isDark, currentItem, width),
+          _buildDesktopTopBar(colors, currentItem, width),
           Expanded(
             child: Row(
               children: [
@@ -571,12 +573,11 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
   }
 
   Widget _buildDesktopTopBar(
-    bool isDark,
+    AppColorTheme colors,
     ModernNavigationItem currentItem,
     double width,
   ) {
     final isHome = _selectedIndex == 0;
-    final dividerColor = PremiumColors.divider(isDark);
     final shortcutLabel =
         (PlatformHelper.isMacOS || PlatformHelper.isIOS) ? '\u2318K' : 'Ctrl+K';
 
@@ -587,8 +588,8 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
           height: 52,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
-            color: PremiumColors.chrome(isDark).withValues(alpha: 0.92),
-            border: Border(bottom: BorderSide(color: dividerColor, width: 1)),
+            color: colors.chrome.withValues(alpha: 0.92),
+            border: Border(bottom: BorderSide(color: colors.divider, width: 1)),
           ),
           child: SafeArea(
             bottom: false,
@@ -597,10 +598,10 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
                 AppBrandLogo(
                   size: 26,
                   showText: width >= 720,
-                  isDark: isDark,
+                  isDark: colors.isDark,
                 ),
                 const SizedBox(width: 12),
-                Container(height: 18, width: 1, color: dividerColor),
+                Container(height: 18, width: 1, color: colors.divider),
                 const SizedBox(width: 12),
                 Expanded(
                   child: isHome
@@ -610,7 +611,7 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
                           overflow: TextOverflow.ellipsis,
                           style: PremiumTypography.labelLarge.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: PremiumColors.textPrimary(isDark),
+                            color: colors.textPrimary,
                           ),
                         )
                       : Row(
@@ -628,7 +629,7 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
                                 child: Text(
                                   'Home',
                                   style: PremiumTypography.labelMedium.copyWith(
-                                    color: PremiumColors.textSecondary(isDark),
+                                    color: colors.textSecondary,
                                   ),
                                 ),
                               ),
@@ -636,7 +637,7 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
                             Text(
                               '/',
                               style: PremiumTypography.labelMedium.copyWith(
-                                color: PremiumColors.textTertiary(isDark),
+                                color: colors.textTertiary,
                               ),
                             ),
                             const SizedBox(width: 6),
@@ -647,7 +648,7 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
                                 overflow: TextOverflow.ellipsis,
                                 style: PremiumTypography.labelLarge.copyWith(
                                   fontWeight: FontWeight.w600,
-                                  color: PremiumColors.textPrimary(isDark),
+                                  color: colors.textPrimary,
                                 ),
                               ),
                             ),
@@ -664,18 +665,18 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
                       width: width >= 1120 ? 236 : 176,
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       decoration: BoxDecoration(
-                        color: PremiumColors.surfaceSecondary(isDark),
+                        color: colors.surfaceSecondary,
                         borderRadius: BorderRadius.circular(
                           PremiumSpacing.radiusSm,
                         ),
-                        border: Border.all(color: dividerColor),
+                        border: Border.all(color: colors.divider),
                       ),
                       child: Row(
                         children: [
                           Icon(
                             Icons.search_rounded,
                             size: 15,
-                            color: PremiumColors.textTertiary(isDark),
+                            color: colors.textTertiary,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -685,7 +686,7 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 12.5,
-                                color: PremiumColors.textTertiary(isDark),
+                                color: colors.textTertiary,
                               ),
                             ),
                           ),
@@ -695,9 +696,9 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: PremiumColors.surface(isDark),
+                              color: colors.surface,
                               borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: dividerColor),
+                              border: Border.all(color: colors.divider),
                             ),
                             child: Text(
                               shortcutLabel,
@@ -705,7 +706,7 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
                                 fontSize: 10,
                                 fontWeight: FontWeight.w500,
                                 fontFeatures: PremiumTypography.tabular,
-                                color: PremiumColors.textTertiary(isDark),
+                                color: colors.textTertiary,
                               ),
                             ),
                           ),
@@ -718,7 +719,7 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
                     icon: Icon(
                       Icons.search_rounded,
                       size: 19,
-                      color: PremiumColors.textSecondary(isDark),
+                      color: colors.textSecondary,
                     ),
                     tooltip: 'Search tools ($shortcutLabel)',
                     onPressed: _openToolSearch,
@@ -729,9 +730,9 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
                   icon: const Icon(Icons.folder_open_rounded, size: 15),
                   label: const Text('Open PDF'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: PremiumColors.textPrimary(isDark),
-                    backgroundColor: PremiumColors.surface(isDark),
-                    side: BorderSide(color: dividerColor),
+                    foregroundColor: colors.textPrimary,
+                    backgroundColor: colors.surface,
+                    side: BorderSide(color: colors.divider),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     minimumSize: const Size(0, 32),
                     shape: RoundedRectangleBorder(
@@ -751,8 +752,8 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
                     Icons.download_outlined,
                     size: 19,
                     color: _selectedIndex == _toolIdToIndex['downloads']
-                        ? PremiumColors.brandRed
-                        : PremiumColors.textSecondary(isDark),
+                        ? colors.accent
+                        : colors.textSecondary,
                   ),
                   tooltip: 'Downloads',
                   onPressed: () {
@@ -774,8 +775,8 @@ class _ResponsiveHomeScreenState extends State<ResponsiveHomeScreen> {
                     Icons.settings_outlined,
                     size: 19,
                     color: _selectedIndex == _toolIdToIndex['settings']
-                        ? PremiumColors.brandRed
-                        : PremiumColors.textSecondary(isDark),
+                        ? colors.accent
+                        : colors.textSecondary,
                   ),
                   tooltip: 'Settings',
                   onPressed: () {

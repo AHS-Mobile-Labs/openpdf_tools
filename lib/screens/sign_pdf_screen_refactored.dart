@@ -57,17 +57,16 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.appColors;
     final width = MediaQuery.of(context).size.width;
     final isMobile = width < 600;
-    final dividerColor = PremiumColors.divider(isDark);
 
     return Scaffold(
-      backgroundColor: PremiumColors.bg(isDark),
+      backgroundColor: colors.bg,
       appBar: AppBar(title: const Text('Fill & Sign')),
       body: SafeArea(
         child: _isProcessing
-            ? _buildProcessingState()
+            ? _buildProcessingState(colors)
             : SingleChildScrollView(
                 padding: EdgeInsets.all(isMobile ? 16 : 24),
                 child: Center(
@@ -78,20 +77,20 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _buildStepIndicator(isDark, dividerColor),
+                        _buildStepIndicator(colors),
                         const SizedBox(height: 16),
-                        if (_errorMessage != null) _buildErrorBanner(isDark),
+                        if (_errorMessage != null) _buildErrorBanner(colors),
                         if (_successMessage != null)
-                          _buildSuccessBanner(isDark),
-                        if (_currentStep == 0) _buildStep1SelectPdf(isDark),
+                          _buildSuccessBanner(colors),
+                        if (_currentStep == 0) _buildStep1SelectPdf(colors),
                         if (_currentStep == 1)
-                          _buildStep2SelectCertificate(isDark),
-                        if (_currentStep == 2) _buildStep3EnterPassword(isDark),
+                          _buildStep2SelectCertificate(colors),
+                        if (_currentStep == 2) _buildStep3EnterPassword(colors),
                         if (_currentStep == 3)
-                          _buildStep4EnterSignerInfo(isDark),
-                        if (_currentStep == 4) _buildStep5Review(isDark),
+                          _buildStep4EnterSignerInfo(colors),
+                        if (_currentStep == 4) _buildStep5Review(colors),
                         const SizedBox(height: 16),
-                        _buildNavigationButtons(isDark),
+                        _buildNavigationButtons(),
                         const SizedBox(height: 20),
                       ],
                     ),
@@ -102,15 +101,14 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
     );
   }
 
-  Widget _buildStepIndicator(bool isDark, Color dividerColor) {
-    final successColor = PremiumColors.semanticSuccess(isDark);
+  Widget _buildStepIndicator(AppColorTheme colors) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: PremiumColors.surface(isDark),
+        color: colors.surface,
         borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
-        border: Border.all(color: dividerColor),
-        boxShadow: PremiumShadows.subtleCard(isDark),
+        border: Border.all(color: colors.divider),
+        boxShadow: PremiumShadows.subtleCard(colors.isDark),
       ),
       child: Column(
         children: [
@@ -127,10 +125,10 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
                           child: Container(
                             height: 2,
                             color: isCompleted
-                                ? successColor
+                                ? colors.success
                                 : (isActive
-                                      ? PremiumColors.brandRed
-                                      : dividerColor),
+                                      ? colors.primary
+                                      : colors.divider),
                           ),
                         ),
                         if (index < totalSteps - 1) const SizedBox(width: 6),
@@ -143,16 +141,16 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: isCompleted
-                            ? successColor
+                            ? colors.success
                             : (isActive
-                                  ? PremiumColors.brandRed
-                                  : PremiumColors.surfaceSecondary(isDark)),
+                                  ? colors.primary
+                                  : colors.surfaceSecondary),
                       ),
                       child: Center(
                         child: isCompleted
-                            ? const Icon(
+                            ? Icon(
                                 Icons.check_rounded,
-                                color: Colors.white,
+                                color: colors.onSuccess,
                                 size: 16,
                               )
                             : Text(
@@ -161,8 +159,8 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
                                   fontSize: 12.5,
                                   fontFeatures: PremiumTypography.tabular,
                                   color: isActive
-                                      ? Colors.white
-                                      : PremiumColors.textSecondary(isDark),
+                                      ? colors.onPrimary
+                                      : colors.textSecondary,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -177,7 +175,7 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
           Text(
             _getStepTitle(_currentStep),
             style: PremiumTypography.headlineSmall.copyWith(
-              color: PremiumColors.textPrimary(isDark),
+              color: colors.textPrimary,
             ),
           ),
         ],
@@ -196,36 +194,32 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
     return titles[step];
   }
 
-  Widget _buildStep1SelectPdf(bool isDark) {
+  Widget _buildStep1SelectPdf(AppColorTheme colors) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _buildCard(
-          isDark,
+          colors,
           child: Column(
             children: [
               Container(
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: PremiumColors.brandRed.withValues(
-                    alpha: isDark ? 0.18 : 0.10,
-                  ),
+                  color: colors.accentSoft,
                   borderRadius: BorderRadius.circular(PremiumSpacing.radiusMd),
                 ),
                 child: Icon(
                   Icons.picture_as_pdf_rounded,
                   size: 22,
-                  color: isDark
-                      ? PremiumColors.brandRedDarkMode
-                      : PremiumColors.brandRed,
+                  color: colors.accent,
                 ),
               ),
               const SizedBox(height: 12),
               Text(
                 'Select PDF to Sign',
                 style: PremiumTypography.headlineSmall.copyWith(
-                  color: PremiumColors.textPrimary(isDark),
+                  color: colors.textPrimary,
                 ),
               ),
               const SizedBox(height: 4),
@@ -234,7 +228,7 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
                     ? 'No PDF file selected'
                     : (_pdfFileName ?? p.basename(_selectedPdfFile!.path)),
                 style: PremiumTypography.bodySmall.copyWith(
-                  color: PremiumColors.textSecondary(isDark),
+                  color: colors.textSecondary,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -256,32 +250,32 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
     );
   }
 
-  Widget _buildStep2SelectCertificate(bool isDark) {
+  Widget _buildStep2SelectCertificate(AppColorTheme colors) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _buildCard(
-          isDark,
+          colors,
           child: Column(
             children: [
               Container(
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: PremiumColors.surfaceSecondary(isDark),
+                  color: colors.surfaceSecondary,
                   borderRadius: BorderRadius.circular(PremiumSpacing.radiusMd),
                 ),
                 child: Icon(
                   Icons.verified_user_outlined,
                   size: 22,
-                  color: PremiumColors.textPrimary(isDark),
+                  color: colors.textPrimary,
                 ),
               ),
               const SizedBox(height: 12),
               Text(
                 'Select Certificate',
                 style: PremiumTypography.headlineSmall.copyWith(
-                  color: PremiumColors.textPrimary(isDark),
+                  color: colors.textPrimary,
                 ),
               ),
               const SizedBox(height: 4),
@@ -291,13 +285,13 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
                     : (_certificateFileName ??
                           p.basename(_selectedCertificateFile!.path)),
                 style: PremiumTypography.bodySmall.copyWith(
-                  color: PremiumColors.textSecondary(isDark),
+                  color: colors.textSecondary,
                 ),
                 textAlign: TextAlign.center,
               ),
               if (_certificateInfo != null) ...[
                 const SizedBox(height: 12),
-                _buildCertificateDetails(isDark),
+                _buildCertificateDetails(colors),
               ],
               if (_certificateValidation != null &&
                   _certificateValidation!.warnings.isNotEmpty) ...[
@@ -305,13 +299,9 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: PremiumColors.semanticWarning(isDark).withValues(
-                      alpha: 0.1,
-                    ),
+                    color: colors.warningSoft,
                     border: Border.all(
-                      color: PremiumColors.semanticWarning(isDark).withValues(
-                        alpha: 0.4,
-                      ),
+                      color: colors.warning.withValues(alpha: 0.4),
                     ),
                     borderRadius: BorderRadius.circular(
                       PremiumSpacing.radiusSm,
@@ -320,7 +310,7 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
                   child: Text(
                     _certificateValidation!.warnings.join('\n'),
                     style: TextStyle(
-                      color: PremiumColors.semanticWarning(isDark),
+                      color: colors.warning,
                       fontSize: 12,
                     ),
                   ),
@@ -339,30 +329,29 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
     );
   }
 
-  Widget _buildStep3EnterPassword(bool isDark) {
-    final successColor = PremiumColors.semanticSuccess(isDark);
+  Widget _buildStep3EnterPassword(AppColorTheme colors) {
     return _buildCard(
-      isDark,
+      colors,
       child: Column(
         children: [
           Container(
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: PremiumColors.surfaceSecondary(isDark),
+              color: colors.surfaceSecondary,
               borderRadius: BorderRadius.circular(PremiumSpacing.radiusMd),
             ),
             child: Icon(
               Icons.lock_outline_rounded,
               size: 22,
-              color: PremiumColors.textPrimary(isDark),
+              color: colors.textPrimary,
             ),
           ),
           const SizedBox(height: 12),
           Text(
             'Certificate Password',
             style: PremiumTypography.headlineSmall.copyWith(
-              color: PremiumColors.textPrimary(isDark),
+              color: colors.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -391,18 +380,22 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: successColor.withValues(alpha: 0.1),
-                border: Border.all(color: successColor.withValues(alpha: 0.4)),
+                color: colors.successSoft,
+                border: Border.all(color: colors.success.withValues(alpha: 0.4)),
                 borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.check_circle_rounded, color: successColor, size: 18),
+                  Icon(
+                    Icons.check_circle_rounded,
+                    color: colors.success,
+                    size: 18,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Password verified',
-                      style: TextStyle(color: successColor, fontSize: 13),
+                      style: TextStyle(color: colors.success, fontSize: 13),
                     ),
                   ),
                 ],
@@ -413,29 +406,29 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
     );
   }
 
-  Widget _buildStep4EnterSignerInfo(bool isDark) {
+  Widget _buildStep4EnterSignerInfo(AppColorTheme colors) {
     return _buildCard(
-      isDark,
+      colors,
       child: Column(
         children: [
           Container(
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: PremiumColors.surfaceSecondary(isDark),
+              color: colors.surfaceSecondary,
               borderRadius: BorderRadius.circular(PremiumSpacing.radiusMd),
             ),
             child: Icon(
               Icons.person_outline_rounded,
               size: 22,
-              color: PremiumColors.textPrimary(isDark),
+              color: colors.textPrimary,
             ),
           ),
           const SizedBox(height: 12),
           Text(
             'Signer Information',
             style: PremiumTypography.headlineSmall.copyWith(
-              color: PremiumColors.textPrimary(isDark),
+              color: colors.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -473,7 +466,7 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
     );
   }
 
-  Widget _buildStep5Review(bool isDark) {
+  Widget _buildStep5Review(AppColorTheme colors) {
     final canSign =
         _pdfValidated &&
         _certificateValidated &&
@@ -483,14 +476,14 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _buildCard(
-          isDark,
+          colors,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
                 'Review Signing Details',
                 style: PremiumTypography.headlineSmall.copyWith(
-                  color: PremiumColors.textPrimary(isDark),
+                  color: colors.textPrimary,
                 ),
               ),
               const SizedBox(height: 14),
@@ -500,11 +493,13 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
                     (_selectedPdfFile != null
                         ? p.basename(_selectedPdfFile!.path)
                         : null),
+                colors,
               ),
-              _buildReviewRow('Signer Name', _nameController.text),
+              _buildReviewRow('Signer Name', _nameController.text, colors),
               _buildReviewRow(
                 'Reason',
                 _reasonController.text.isEmpty ? 'N/A' : _reasonController.text,
+                colors,
               ),
               _buildReviewRow(
                 'Certificate',
@@ -512,17 +507,19 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
                     (_selectedCertificateFile != null
                         ? p.basename(_selectedCertificateFile!.path)
                         : null),
+                colors,
               ),
               if (_certificateInfo != null)
                 _buildReviewRow(
                   'Valid Until',
                   _certificateInfo!.validityPeriod,
+                  colors,
                 ),
               const SizedBox(height: 12),
               Text(
                 'Signature Settings',
                 style: PremiumTypography.labelLarge.copyWith(
-                  color: PremiumColors.textPrimary(isDark),
+                  color: colors.textPrimary,
                 ),
               ),
               const SizedBox(height: 4),
@@ -540,6 +537,7 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
                 DropdownButton<SignatureLocation>(
                   value: _selectedLocation,
                   isExpanded: true,
+                  dropdownColor: colors.surface,
                   items: SignatureLocation.values.map((location) {
                     return DropdownMenuItem(
                       value: location,
@@ -567,7 +565,7 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
             child: Text(
               'Complete all previous steps to enable signing',
               style: PremiumTypography.bodySmall.copyWith(
-                color: PremiumColors.semanticWarning(isDark),
+                color: colors.warning,
               ),
               textAlign: TextAlign.center,
             ),
@@ -576,7 +574,7 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
     );
   }
 
-  Widget _buildCertificateDetails(bool isDark) {
+  Widget _buildCertificateDetails(AppColorTheme colors) {
     if (_certificateInfo == null) return const SizedBox.shrink();
     final isExpiring = CertificateService.shouldWarnAboutExpiry(
       _certificateInfo!,
@@ -592,13 +590,13 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
             child: Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.orange.withValues(alpha: 0.1),
-                border: Border.all(color: Colors.orange),
+                color: colors.warningSoft,
+                border: Border.all(color: colors.warning),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 CertificateService.getExpiryWarningMessage(_certificateInfo!),
-                style: TextStyle(color: Colors.orange[700], fontSize: 12),
+                style: TextStyle(color: colors.warning, fontSize: 12),
               ),
             ),
           ),
@@ -606,7 +604,7 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
     );
   }
 
-  Widget _buildNavigationButtons(bool isDark) {
+  Widget _buildNavigationButtons() {
     return Row(
       children: [
         if (_currentStep > 0)
@@ -631,14 +629,14 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
     );
   }
 
-  Widget _buildCard(bool isDark, {required Widget child}) {
+  Widget _buildCard(AppColorTheme colors, {required Widget child}) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: PremiumColors.surface(isDark),
+        color: colors.surface,
         borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
-        border: Border.all(color: PremiumColors.divider(isDark)),
-        boxShadow: PremiumShadows.subtleCard(isDark),
+        border: Border.all(color: colors.divider),
+        boxShadow: PremiumShadows.subtleCard(colors.isDark),
       ),
       child: child,
     );
@@ -669,7 +667,7 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
     );
   }
 
-  Widget _buildReviewRow(String label, String? value) {
+  Widget _buildReviewRow(String label, String? value, AppColorTheme colors) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Column(
@@ -677,40 +675,43 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
         children: [
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w600,
               fontSize: 12,
-              color: Colors.grey,
+              color: colors.textTertiary,
             ),
           ),
           const SizedBox(height: 4),
-          Text(value ?? 'N/A', style: const TextStyle(fontSize: 14)),
+          Text(
+            value ?? 'N/A',
+            style: TextStyle(fontSize: 14, color: colors.textPrimary),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildErrorBanner(bool isDark) {
+  Widget _buildErrorBanner(AppColorTheme colors) {
     return Container(
       margin: const EdgeInsets.all(16),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.red.withValues(alpha: 0.1),
-        border: Border.all(color: Colors.red),
+        color: colors.errorSoft,
+        border: Border.all(color: colors.error),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline, color: Colors.red),
+          Icon(Icons.error_outline, color: colors.error),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               _errorMessage ?? 'An error occurred',
-              style: const TextStyle(color: Colors.red),
+              style: TextStyle(color: colors.error),
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.close, color: Colors.red),
+            icon: Icon(Icons.close, color: colors.error),
             onPressed: _clearErrorMessages,
           ),
         ],
@@ -718,23 +719,23 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
     );
   }
 
-  Widget _buildSuccessBanner(bool isDark) {
+  Widget _buildSuccessBanner(AppColorTheme colors) {
     return Container(
       margin: const EdgeInsets.all(16),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.green.withValues(alpha: 0.1),
-        border: Border.all(color: Colors.green),
+        color: colors.successSoft,
+        border: Border.all(color: colors.success),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         children: [
-          const Icon(Icons.check_circle, color: Colors.green),
+          Icon(Icons.check_circle, color: colors.success),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               _successMessage ?? 'Success',
-              style: const TextStyle(color: Colors.green),
+              style: TextStyle(color: colors.success),
             ),
           ),
         ],
@@ -742,14 +743,14 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
     );
   }
 
-  Widget _buildProcessingState() {
+  Widget _buildProcessingState(AppColorTheme colors) {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const CircularProgressIndicator(),
           const SizedBox(height: 16),
-          const Text('Signing PDF...'),
+          Text('Signing PDF...', style: TextStyle(color: colors.textPrimary)),
           const SizedBox(height: 24),
           SizedBox(
             width: 200,
@@ -764,7 +765,7 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
           const SizedBox(height: 8),
           Text(
             '${(_signingProgress * 100).toStringAsFixed(0)}%',
-            style: const TextStyle(fontSize: 12, color: Colors.grey),
+            style: TextStyle(fontSize: 12, color: colors.textTertiary),
           ),
         ],
       ),
@@ -1024,15 +1025,16 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
   }
 
   void _showSigningSuccessDialogWeb(Uint8List bytes, String fileName) {
+    final colors = context.appColors;
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.check_circle, color: Colors.green),
-            SizedBox(width: 8),
-            Text('PDF Signed Successfully'),
+            Icon(Icons.check_circle, color: colors.success),
+            const SizedBox(width: 8),
+            const Text('PDF Signed Successfully'),
           ],
         ),
         content: Column(
@@ -1077,15 +1079,16 @@ class _SignPdfScreenRefactoredState extends State<SignPdfScreenRefactored> {
   }
 
   void _showSigningSuccessDialog(SigningResult result) {
+    final colors = context.appColors;
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.check_circle, color: Colors.green),
-            SizedBox(width: 8),
-            Text('PDF Signed Successfully'),
+            Icon(Icons.check_circle, color: colors.success),
+            const SizedBox(width: 8),
+            const Text('PDF Signed Successfully'),
           ],
         ),
         content: Column(

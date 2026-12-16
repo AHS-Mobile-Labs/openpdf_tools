@@ -52,12 +52,12 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.appColors;
     final width = MediaQuery.of(context).size.width;
     final isMobile = width < 600;
 
     return Scaffold(
-      backgroundColor: PremiumColors.bg(isDark),
+      backgroundColor: colors.bg,
       appBar: Navigator.canPop(context)
           ? AppBar(
               title: const Text('Downloads'),
@@ -77,8 +77,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting &&
                 !_isRefreshing) {
-              return const Center(
-                child: CircularProgressIndicator(color: PremiumColors.brandRed),
+              return Center(
+                child: CircularProgressIndicator(color: colors.primary),
               );
             }
 
@@ -99,33 +99,33 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildHeader(isDark, isMobile, release),
+                      _buildHeader(colors, isMobile, release),
                       const SizedBox(height: 20),
                       if (release != null && release.isFallback) ...[
-                        _buildFallbackNotice(isDark),
+                        _buildFallbackNotice(colors),
                         const SizedBox(height: 16),
                       ],
-                      _buildRecommendedCard(isDark, isMobile, release),
+                      _buildRecommendedCard(colors, isMobile, release),
                       const SizedBox(height: 28),
                       Text(
                         'All Platforms',
                         style: PremiumTypography.headlineMedium.copyWith(
-                          color: PremiumColors.textPrimary(isDark),
+                          color: colors.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         'Standalone native binaries and web builds with no tracking',
                         style: PremiumTypography.bodySmall.copyWith(
-                          color: PremiumColors.textSecondary(isDark),
+                          color: colors.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 16),
-                      _buildPlatformGrid(isDark, width, release),
+                      _buildPlatformGrid(colors, width, release),
                       const SizedBox(height: 28),
-                      _buildSecurityAndSigningCard(isDark),
+                      _buildSecurityAndSigningCard(colors),
                       const SizedBox(height: 20),
-                      _buildGitHubReleaseFooter(isDark, release),
+                      _buildGitHubReleaseFooter(colors, release),
                     ],
                   ),
                 ),
@@ -137,9 +137,11 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     );
   }
 
-  Widget _buildHeader(bool isDark, bool isMobile, ReleaseInfo? release) {
-    final dividerColor = PremiumColors.divider(isDark);
-
+  Widget _buildHeader(
+    AppColorTheme colors,
+    bool isMobile,
+    ReleaseInfo? release,
+  ) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -152,7 +154,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                 style: (isMobile
                         ? PremiumTypography.displaySmall
                         : PremiumTypography.displayMedium)
-                    .copyWith(color: PremiumColors.textPrimary(isDark)),
+                    .copyWith(color: colors.textPrimary),
               ),
               if (release != null) ...[
                 const SizedBox(height: 8),
@@ -167,11 +169,11 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: PremiumColors.surfaceSecondary(isDark),
+                        color: colors.surfaceSecondary,
                         borderRadius: BorderRadius.circular(
                           PremiumSpacing.radiusXs,
                         ),
-                        border: Border.all(color: dividerColor),
+                        border: Border.all(color: colors.divider),
                       ),
                       child: Text(
                         release.versionDisplay,
@@ -179,7 +181,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
                           fontFeatures: PremiumTypography.tabular,
-                          color: PremiumColors.textPrimary(isDark),
+                          color: colors.textPrimary,
                         ),
                       ),
                     ),
@@ -189,7 +191,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                         style: TextStyle(
                           fontSize: 12.5,
                           fontFeatures: PremiumTypography.tabular,
-                          color: PremiumColors.textSecondary(isDark),
+                          color: colors.textSecondary,
                         ),
                       ),
                   ],
@@ -203,7 +205,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
             icon: Icon(
               Icons.refresh_rounded,
               size: 20,
-              color: PremiumColors.textSecondary(isDark),
+              color: colors.textSecondary,
             ),
             tooltip: 'Check for updates',
             onPressed: () => _loadReleaseData(forceRefresh: true),
@@ -212,25 +214,24 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     );
   }
 
-  Widget _buildFallbackNotice(bool isDark) {
-    final warningColor = PremiumColors.semanticWarning(isDark);
+  Widget _buildFallbackNotice(AppColorTheme colors) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: warningColor.withValues(alpha: 0.10),
+        color: colors.warningSoft,
         borderRadius: BorderRadius.circular(PremiumSpacing.radiusMd),
-        border: Border.all(color: warningColor.withValues(alpha: 0.3)),
+        border: Border.all(color: colors.warning.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
-          Icon(Icons.info_outline_rounded, color: warningColor, size: 18),
+          Icon(Icons.info_outline_rounded, color: colors.warning, size: 18),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               'Showing cached release builds. Refresh when online to verify the latest GitHub release assets.',
               style: TextStyle(
                 fontSize: 12.5,
-                color: PremiumColors.textPrimary(isDark),
+                color: colors.textPrimary,
               ),
             ),
           ),
@@ -240,7 +241,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   }
 
   Widget _buildRecommendedCard(
-    bool isDark,
+    AppColorTheme colors,
     bool isMobile,
     ReleaseInfo? release,
   ) {
@@ -263,19 +264,15 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
       (d) => d.platform == currentPlatform,
       orElse: () => release.downloads.first,
     );
-    final dividerColor = PremiumColors.divider(isDark);
-    final accentColor = isDark
-        ? PremiumColors.brandRedDarkMode
-        : PremiumColors.brandRed;
 
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(isMobile ? 16 : 24),
       decoration: BoxDecoration(
-        color: PremiumColors.surface(isDark),
+        color: colors.surface,
         borderRadius: BorderRadius.circular(PremiumSpacing.radiusXl),
-        border: Border.all(color: dividerColor),
-        boxShadow: PremiumShadows.subtleCard(isDark),
+        border: Border.all(color: colors.divider),
+        boxShadow: PremiumShadows.subtleCard(colors.isDark),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -287,14 +284,12 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: PremiumColors.brandRed.withValues(
-                    alpha: isDark ? 0.18 : 0.10,
-                  ),
+                  color: colors.accentSoft,
                   borderRadius: BorderRadius.circular(PremiumSpacing.radiusMd),
                 ),
                 child: Icon(
                   recommendedBuild?.icon ?? Icons.download_rounded,
-                  color: accentColor,
+                  color: colors.accent,
                   size: 22,
                 ),
               ),
@@ -308,14 +303,14 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                        color: accentColor,
+                        color: colors.accent,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       recommendedBuild?.title ?? 'OpenPDF Tools',
                       style: PremiumTypography.headlineLarge.copyWith(
-                        color: PremiumColors.textPrimary(isDark),
+                        color: colors.textPrimary,
                       ),
                     ),
                   ],
@@ -329,7 +324,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: PremiumColors.surfaceSecondary(isDark),
+                    color: colors.surfaceSecondary,
                     borderRadius: BorderRadius.circular(
                       PremiumSpacing.radiusXs,
                     ),
@@ -340,7 +335,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
                       fontFeatures: PremiumTypography.tabular,
-                      color: PremiumColors.textSecondary(isDark),
+                      color: colors.textSecondary,
                     ),
                   ),
                 ),
@@ -351,7 +346,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
             recommendedBuild?.description ??
                 'Offline PDF toolkit for viewing, editing, conversion, compression, and signing.',
             style: PremiumTypography.bodyMedium.copyWith(
-              color: PremiumColors.textSecondary(isDark),
+              color: colors.textSecondary,
             ),
           ),
           const SizedBox(height: 18),
@@ -388,7 +383,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   }
 
   Widget _buildPlatformGrid(
-    bool isDark,
+    AppColorTheme colors,
     double screenWidth,
     ReleaseInfo? release,
   ) {
@@ -399,7 +394,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
           child: Text(
             'No download assets found for this release',
             style: PremiumTypography.bodyMedium.copyWith(
-              color: PremiumColors.textSecondary(isDark),
+              color: colors.textSecondary,
             ),
           ),
         ),
@@ -425,7 +420,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
           children: release.downloads.map((item) {
             return SizedBox(
               width: itemWidth,
-              child: _buildPlatformCard(item, isDark),
+              child: _buildPlatformCard(item, colors),
             );
           }).toList(),
         );
@@ -433,19 +428,16 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     );
   }
 
-  Widget _buildPlatformCard(PlatformDownload item, bool isDark) {
-    final dividerColor = PremiumColors.divider(isDark);
-    final statusColor = item.isSigned
-        ? PremiumColors.semanticSuccess(isDark)
-        : PremiumColors.semanticWarning(isDark);
+  Widget _buildPlatformCard(PlatformDownload item, AppColorTheme colors) {
+    final statusColor = item.isSigned ? colors.success : colors.warning;
 
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: PremiumColors.surface(isDark),
+        color: colors.surface,
         borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
-        border: Border.all(color: dividerColor),
-        boxShadow: PremiumShadows.subtleCard(isDark),
+        border: Border.all(color: colors.divider),
+        boxShadow: PremiumShadows.subtleCard(colors.isDark),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -457,13 +449,13 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: PremiumColors.surfaceSecondary(isDark),
+                  color: colors.surfaceSecondary,
                   borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
                 ),
                 child: Icon(
                   item.icon,
                   size: 19,
-                  color: PremiumColors.textPrimary(isDark),
+                  color: colors.textPrimary,
                 ),
               ),
               const SizedBox(width: 12),
@@ -474,14 +466,14 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                     Text(
                       item.title,
                       style: PremiumTypography.headlineSmall.copyWith(
-                        color: PremiumColors.textPrimary(isDark),
+                        color: colors.textPrimary,
                       ),
                     ),
                     Text(
                       item.packageFormat,
                       style: TextStyle(
                         fontSize: 12,
-                        color: PremiumColors.textSecondary(isDark),
+                        color: colors.textSecondary,
                       ),
                     ),
                   ],
@@ -494,7 +486,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                     fontFeatures: PremiumTypography.tabular,
-                    color: PremiumColors.textTertiary(isDark),
+                    color: colors.textTertiary,
                   ),
                 ),
             ],
@@ -503,7 +495,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
           Text(
             item.description,
             style: PremiumTypography.bodySmall.copyWith(
-              color: PremiumColors.textSecondary(isDark),
+              color: colors.textSecondary,
             ),
           ),
           const SizedBox(height: 12),
@@ -571,15 +563,14 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     );
   }
 
-  Widget _buildSecurityAndSigningCard(bool isDark) {
-    final dividerColor = PremiumColors.divider(isDark);
+  Widget _buildSecurityAndSigningCard(AppColorTheme colors) {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: PremiumColors.surface(isDark),
+        color: colors.surface,
         borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
-        border: Border.all(color: dividerColor),
-        boxShadow: PremiumShadows.subtleCard(isDark),
+        border: Border.all(color: colors.divider),
+        boxShadow: PremiumShadows.subtleCard(colors.isDark),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -588,7 +579,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
             children: [
               Icon(
                 Icons.shield_outlined,
-                color: PremiumColors.semanticSuccess(isDark),
+                color: colors.success,
                 size: 18,
               ),
               const SizedBox(width: 8),
@@ -598,7 +589,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: PremiumTypography.headlineSmall.copyWith(
-                    color: PremiumColors.textPrimary(isDark),
+                    color: colors.textPrimary,
                   ),
                 ),
               ),
@@ -612,7 +603,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
             'Android Installation: Release APKs are ready for direct installation.',
             style: PremiumTypography.bodySmall.copyWith(
               height: 1.6,
-              color: PremiumColors.textSecondary(isDark),
+              color: colors.textSecondary,
             ),
           ),
         ],
@@ -620,7 +611,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     );
   }
 
-  Widget _buildGitHubReleaseFooter(bool isDark, ReleaseInfo? release) {
+  Widget _buildGitHubReleaseFooter(AppColorTheme colors, ReleaseInfo? release) {
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -631,7 +622,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
           'OpenPDF Tools  \u00b7  Open Source PDF Suite',
           style: TextStyle(
             fontSize: 12,
-            color: PremiumColors.textTertiary(isDark),
+            color: colors.textTertiary,
           ),
         ),
         TextButton.icon(

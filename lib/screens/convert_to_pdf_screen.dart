@@ -327,12 +327,12 @@ class _ConvertToPdfScreenState extends State<ConvertToPdfScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.appColors;
     final width = MediaQuery.of(context).size.width;
     final isMobile = width < 600;
 
     return Scaffold(
-      backgroundColor: PremiumColors.bg(isDark),
+      backgroundColor: colors.bg,
       appBar: Navigator.canPop(context)
           ? AppBar(title: const Text('Convert to PDF'))
           : null,
@@ -342,14 +342,14 @@ class _ConvertToPdfScreenState extends State<ConvertToPdfScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const CircularProgressIndicator(
-                      color: PremiumColors.brandRed,
+                    CircularProgressIndicator(
+                      color: colors.primary,
                     ),
                     const SizedBox(height: 12),
                     Text(
                       'Converting file to PDF...',
                       style: PremiumTypography.bodyMedium.copyWith(
-                        color: PremiumColors.textSecondary(isDark),
+                        color: colors.textSecondary,
                       ),
                     ),
                   ],
@@ -368,20 +368,20 @@ class _ConvertToPdfScreenState extends State<ConvertToPdfScreen> {
                         Text(
                           'Convert to PDF',
                           style: PremiumTypography.headlineLarge.copyWith(
-                            color: PremiumColors.textPrimary(isDark),
+                            color: colors.textPrimary,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           'Choose a source format to convert locally into a PDF document.',
                           style: PremiumTypography.bodyMedium.copyWith(
-                            color: PremiumColors.textSecondary(isDark),
+                            color: colors.textSecondary,
                           ),
                         ),
                         const SizedBox(height: 18),
-                        _buildFormatList(isDark, width),
+                        _buildFormatList(colors, width),
                         const SizedBox(height: 20),
-                        _buildTip(isDark),
+                        _buildTip(colors),
                       ],
                     ),
                   ),
@@ -391,7 +391,7 @@ class _ConvertToPdfScreenState extends State<ConvertToPdfScreen> {
     );
   }
 
-  Widget _buildFormatList(bool isDark, double width) {
+  Widget _buildFormatList(AppColorTheme colors, double width) {
     final supportedFormats = _getSupportedFormats();
     final entries = supportedFormats.entries.toList();
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
@@ -415,18 +415,17 @@ class _ConvertToPdfScreenState extends State<ConvertToPdfScreen> {
       ),
       itemCount: entries.length,
       itemBuilder: (_, index) =>
-          _formatCard(entries[index].key, entries[index].value, isDark),
+          _formatCard(entries[index].key, entries[index].value, colors),
     );
   }
 
-  Widget _buildTip(bool isDark) {
-    final dividerColor = PremiumColors.divider(isDark);
+  Widget _buildTip(AppColorTheme colors) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
-        color: PremiumColors.surface(isDark),
-        border: Border.all(color: dividerColor),
+        color: colors.surface,
+        border: Border.all(color: colors.divider),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -434,14 +433,14 @@ class _ConvertToPdfScreenState extends State<ConvertToPdfScreen> {
           Icon(
             Icons.lock_outline_rounded,
             size: 16,
-            color: PremiumColors.semanticSuccess(isDark),
+            color: colors.success,
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               'All supported formats convert locally on your device without uploading files.',
               style: PremiumTypography.bodySmall.copyWith(
-                color: PremiumColors.textSecondary(isDark),
+                color: colors.textSecondary,
               ),
             ),
           ),
@@ -450,8 +449,11 @@ class _ConvertToPdfScreenState extends State<ConvertToPdfScreen> {
     );
   }
 
-  Widget _formatCard(String formatName, String extensions, bool isDark) {
-    final dividerColor = PremiumColors.divider(isDark);
+  Widget _formatCard(
+    String formatName,
+    String extensions,
+    AppColorTheme colors,
+  ) {
     final displayExts = extensions
         .split(',')
         .take(2)
@@ -467,9 +469,9 @@ class _ConvertToPdfScreenState extends State<ConvertToPdfScreen> {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
-            color: PremiumColors.surface(isDark),
-            border: Border.all(color: dividerColor),
-            boxShadow: PremiumShadows.subtleCard(isDark),
+            color: colors.surface,
+            border: Border.all(color: colors.divider),
+            boxShadow: PremiumShadows.subtleCard(colors.isDark),
           ),
           padding: const EdgeInsets.all(12),
           child: Column(
@@ -479,13 +481,13 @@ class _ConvertToPdfScreenState extends State<ConvertToPdfScreen> {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: PremiumColors.surfaceSecondary(isDark),
+                  color: colors.surfaceSecondary,
                   borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
                 ),
                 child: Icon(
                   _getIconForFormat(formatName),
                   size: 19,
-                  color: PremiumColors.textPrimary(isDark),
+                  color: colors.textPrimary,
                 ),
               ),
               const SizedBox(height: 10),
@@ -497,7 +499,7 @@ class _ConvertToPdfScreenState extends State<ConvertToPdfScreen> {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  color: PremiumColors.textPrimary(isDark),
+                  color: colors.textPrimary,
                 ),
               ),
               const SizedBox(height: 2),
@@ -509,7 +511,7 @@ class _ConvertToPdfScreenState extends State<ConvertToPdfScreen> {
                 style: TextStyle(
                   fontSize: 11,
                   fontFeatures: PremiumTypography.tabular,
-                  color: PremiumColors.textTertiary(isDark),
+                  color: colors.textTertiary,
                 ),
               ),
             ],

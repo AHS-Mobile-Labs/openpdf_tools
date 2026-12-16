@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:permission_handler/permission_handler.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
+import '../config/premium_theme.dart';
 import '../utils/platform_helper.dart';
 
 Future<String> _getDefaultPickDirectory() async {
@@ -216,18 +217,29 @@ class _InAppFilePickerDialogState extends State<_InAppFilePickerDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     final isMobile =
         !kIsWeb && (PlatformHelper.isAndroid || PlatformHelper.isIOS);
     final width = isMobile ? MediaQuery.of(context).size.width * 0.95 : 700.0;
     final height = isMobile ? MediaQuery.of(context).size.height * 0.7 : 420.0;
     return AlertDialog(
+      backgroundColor: colors.surface,
       title: Row(
         children: [
           Expanded(
-            child: Text(widget.allowMultiple ? 'Select files' : 'Select file'),
+            child: Text(
+              widget.allowMultiple ? 'Select files' : 'Select file',
+              style: TextStyle(color: colors.textPrimary),
+            ),
           ),
-          IconButton(icon: const Icon(Icons.arrow_upward), onPressed: _goUp),
-          IconButton(icon: const Icon(Icons.edit), onPressed: _enterPath),
+          IconButton(
+            icon: Icon(Icons.arrow_upward, color: colors.textSecondary),
+            onPressed: _goUp,
+          ),
+          IconButton(
+            icon: Icon(Icons.edit, color: colors.textSecondary),
+            onPressed: _enterPath,
+          ),
         ],
       ),
       content: SizedBox(
@@ -236,14 +248,19 @@ class _InAppFilePickerDialogState extends State<_InAppFilePickerDialog> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 10),
+              decoration: BoxDecoration(
+                color: colors.surfaceSecondary,
+                borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
+                border: Border.all(color: colors.divider),
+              ),
               child: Row(
                 children: [
                   Expanded(
                     child: Text(
                       currentDir,
-                      style: const TextStyle(fontSize: 12),
+                      style: TextStyle(fontSize: 12, color: colors.textSecondary),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -265,6 +282,7 @@ class _InAppFilePickerDialogState extends State<_InAppFilePickerDialog> {
                   ? Center(
                       child: Text(
                         'No files or permission denied in $currentDir',
+                        style: TextStyle(color: colors.textSecondary),
                       ),
                     )
                   : ListView.builder(
@@ -274,8 +292,11 @@ class _InAppFilePickerDialogState extends State<_InAppFilePickerDialog> {
                         final name = p.basename(e.path);
                         if (e is Directory) {
                           return ListTile(
-                            leading: const Icon(Icons.folder),
-                            title: Text(name),
+                            leading: Icon(Icons.folder, color: colors.accent),
+                            title: Text(
+                              name,
+                              style: TextStyle(color: colors.textPrimary),
+                            ),
                             onTap: () {
                               setState(() => currentDir = e.path);
                               _readDir();
@@ -297,10 +318,17 @@ class _InAppFilePickerDialogState extends State<_InAppFilePickerDialog> {
                                           : _selected.remove(e.path),
                                     ),
                                   )
-                                : const Icon(Icons.insert_drive_file),
-                            title: Text(name),
+                                : Icon(
+                                    Icons.insert_drive_file,
+                                    color: colors.textSecondary,
+                                  ),
+                            title: Text(
+                              name,
+                              style: TextStyle(color: colors.textPrimary),
+                            ),
                             subtitle: Text(
                               '${(stat.size / 1024).toStringAsFixed(1)} KB',
+                              style: TextStyle(color: colors.textTertiary),
                             ),
                             onTap: () {
                               if (widget.allowMultiple) {

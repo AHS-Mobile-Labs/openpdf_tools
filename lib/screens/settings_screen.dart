@@ -27,7 +27,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final success = await _pdfOpenerService.registerAsPdfOpener();
       if (!mounted || !context.mounted) return;
       final info = _pdfOpenerService.getPlatformOpenerDetails();
-      final isDark = Theme.of(context).brightness == Brightness.dark;
+      final colors = context.appColors;
 
       showDialog(
         context: context,
@@ -38,9 +38,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 success
                     ? Icons.check_circle_rounded
                     : Icons.info_outline_rounded,
-                color: success
-                    ? PremiumColors.semanticSuccess(isDark)
-                    : PremiumColors.semanticWarning(isDark),
+                color: success ? colors.success : colors.warning,
                 size: 20,
               ),
               const SizedBox(width: 10),
@@ -103,21 +101,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final themeService = Provider.of<theme_service.ThemeService>(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.appColors;
     final width = MediaQuery.of(context).size.width;
     final isMobile = width < 600;
-    final trueBlack = themeService.trueBlack;
-    final highContrast = themeService.highContrast;
-    final dividerColor = PremiumColors.divider(
-      isDark,
-      highContrast: highContrast,
-    );
 
     return Scaffold(
-      backgroundColor: PremiumColors.bg(isDark, trueBlack: trueBlack),
+      backgroundColor: colors.bg,
       appBar: AppBar(
         title: const Text('Settings'),
-        backgroundColor: PremiumColors.chrome(isDark, trueBlack: trueBlack),
+        backgroundColor: colors.chrome,
       ),
       body: SafeArea(
         bottom: false,
@@ -137,59 +129,56 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildSectionLabel('Appearance', isDark),
+                  _buildSectionLabel('Appearance', colors),
                   _buildGroupedCard(
-                    isDark: isDark,
-                    trueBlack: trueBlack,
-                    dividerColor: dividerColor,
+                    colors: colors,
                     children: [
-                      _buildThemeSelectorRow(themeService, isDark, dividerColor),
-                      Divider(height: 1, indent: 56, color: dividerColor),
+                      _buildThemeSelectorRow(themeService, colors),
+                      Divider(height: 1, indent: 56, color: colors.divider),
                       _buildSwitchRow(
                         title: 'True Black (OLED)',
                         subtitle: 'Use pure black surfaces in dark appearance',
                         icon: Icons.contrast_rounded,
                         value: themeService.trueBlack,
                         enabled: themeService.isDarkMode,
-                        isDark: isDark,
+                        colors: colors,
                         onChanged: (val) => themeService.setTrueBlack(val),
                       ),
                     ],
                   ),
                   const SizedBox(height: 24),
-                  _buildSectionLabel('Accessibility', isDark),
+                  _buildSectionLabel('Accessibility', colors),
                   _buildGroupedCard(
-                    isDark: isDark,
-                    trueBlack: trueBlack,
-                    dividerColor: dividerColor,
+                    colors: colors,
                     children: [
                       _buildSwitchRow(
                         title: 'High Contrast',
                         subtitle: 'Strengthen hairline borders and dividers',
                         icon: Icons.filter_b_and_w_rounded,
                         value: themeService.highContrast,
-                        isDark: isDark,
+                        colors: colors,
                         onChanged: (val) => themeService.setHighContrast(val),
                       ),
-                      Divider(height: 1, indent: 56, color: dividerColor),
-                      _buildTextScaleRow(themeService, isDark, dividerColor),
-                      Divider(height: 1, indent: 56, color: dividerColor),
+                      Divider(height: 1, indent: 56, color: colors.divider),
+                      _buildTextScaleRow(themeService, colors),
+                      Divider(height: 1, indent: 56, color: colors.divider),
                       _buildSwitchRow(
                         title: 'Reduce Motion',
-                        subtitle: 'Minimize screen transitions and layout animations',
+                        subtitle:
+                            'Minimize screen transitions and layout animations',
                         icon: Icons.motion_photos_off_rounded,
                         value: themeService.reduceMotion,
-                        isDark: isDark,
+                        colors: colors,
                         onChanged: (val) => themeService.setReduceMotion(val),
                       ),
                       if (PlatformHelper.isMobile) ...[
-                        Divider(height: 1, indent: 56, color: dividerColor),
+                        Divider(height: 1, indent: 56, color: colors.divider),
                         _buildSwitchRow(
                           title: 'Haptic Feedback',
                           subtitle: 'Subtle tactile taps on controls',
                           icon: Icons.vibration_rounded,
                           value: themeService.hapticFeedback,
-                          isDark: isDark,
+                          colors: colors,
                           onChanged: (val) {
                             HapticFeedback.lightImpact();
                             themeService.setHapticFeedback(val);
@@ -199,83 +188,72 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ],
                   ),
                   const SizedBox(height: 24),
-                  _buildSectionLabel('PDF Viewer', isDark),
+                  _buildSectionLabel('PDF Viewer', colors),
                   _buildGroupedCard(
-                    isDark: isDark,
-                    trueBlack: trueBlack,
-                    dividerColor: dividerColor,
+                    colors: colors,
                     children: [
-                      _buildPageLayoutRow(themeService, isDark, dividerColor),
-                      Divider(height: 1, indent: 56, color: dividerColor),
+                      _buildPageLayoutRow(themeService, colors),
+                      Divider(height: 1, indent: 56, color: colors.divider),
                       _buildSwitchRow(
                         title: 'Default Night Mode',
                         subtitle: 'Invert PDF pages when opening documents',
                         icon: Icons.nightlight_round,
                         value: themeService.defaultNightMode,
-                        isDark: isDark,
+                        colors: colors,
                         onChanged: (val) =>
                             themeService.setDefaultNightMode(val),
                       ),
                     ],
                   ),
                   const SizedBox(height: 24),
-                  _buildSectionLabel('System Integration', isDark),
-                  _buildOpenerCard(
-                    context,
-                    isDark,
-                    trueBlack: trueBlack,
-                    dividerColor: dividerColor,
-                  ),
+                  _buildSectionLabel('System Integration', colors),
+                  _buildOpenerCard(context, colors),
                   const SizedBox(height: 24),
-                  _buildSectionLabel('History & Storage', isDark),
+                  _buildSectionLabel('History & Storage', colors),
                   _buildGroupedCard(
-                    isDark: isDark,
-                    trueBlack: trueBlack,
-                    dividerColor: dividerColor,
+                    colors: colors,
                     children: [
                       _buildSwitchRow(
                         title: 'Record Recent Files',
                         subtitle: 'Save recently opened PDF paths locally',
                         icon: Icons.history_rounded,
                         value: themeService.recordRecentFiles,
-                        isDark: isDark,
+                        colors: colors,
                         onChanged: (val) =>
                             themeService.setRecordRecentFiles(val),
                       ),
-                      Divider(height: 1, indent: 56, color: dividerColor),
+                      Divider(height: 1, indent: 56, color: colors.divider),
                       _buildActionRow(
                         title: 'Clear Recent History',
                         subtitle: 'Remove all document shortcuts from history',
                         icon: Icons.delete_outline_rounded,
                         actionLabel: 'Clear',
                         isDestructive: true,
-                        isDark: isDark,
+                        colors: colors,
                         onTap: () => _confirmClearHistory(context, themeService),
                       ),
-                      Divider(height: 1, indent: 56, color: dividerColor),
+                      Divider(height: 1, indent: 56, color: colors.divider),
                       _buildActionRow(
                         title: 'Clear Temporary Cache',
                         subtitle: 'Delete temporary export and scratch files',
                         icon: Icons.cleaning_services_outlined,
                         actionLabel: 'Clear',
                         isDestructive: false,
-                        isDark: isDark,
+                        colors: colors,
                         onTap: () => _handleClearCache(context, themeService),
                       ),
                     ],
                   ),
                   const SizedBox(height: 24),
-                  _buildSectionLabel('About', isDark),
+                  _buildSectionLabel('About', colors),
                   _buildGroupedCard(
-                    isDark: isDark,
-                    trueBlack: trueBlack,
-                    dividerColor: dividerColor,
+                    colors: colors,
                     children: [
                       _buildLinkRow(
                         title: 'Native Downloads & Releases',
                         subtitle: 'Android, iOS, macOS, Windows, Linux, and Web',
                         icon: Icons.download_rounded,
-                        isDark: isDark,
+                        colors: colors,
                         onTap: () => Navigator.push(
                           context,
                           MaterialPageRoute(
@@ -283,19 +261,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                         ),
                       ),
-                      Divider(height: 1, indent: 56, color: dividerColor),
+                      Divider(height: 1, indent: 56, color: colors.divider),
                       _buildLinkRow(
                         title: 'GitHub Repository',
                         subtitle: 'View source code and release notes',
                         iconWidget: FaIcon(
                           FontAwesomeIcons.github,
                           size: 18,
-                          color: PremiumColors.textPrimary(isDark),
+                          color: colors.textPrimary,
                         ),
-                        isDark: isDark,
+                        colors: colors,
                         onTap: _launchGitHub,
                       ),
-                      Divider(height: 1, indent: 56, color: dividerColor),
+                      Divider(height: 1, indent: 56, color: colors.divider),
                       Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 16,
@@ -312,7 +290,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w500,
-                                color: PremiumColors.textPrimary(isDark),
+                                color: colors.textPrimary,
                               ),
                             ),
                             Text(
@@ -320,7 +298,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               style: TextStyle(
                                 fontSize: 12.5,
                                 fontFeatures: PremiumTypography.tabular,
-                                color: PremiumColors.textTertiary(isDark),
+                                color: colors.textTertiary,
                               ),
                             ),
                           ],
@@ -337,30 +315,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildSectionLabel(String title, bool isDark) {
+  Widget _buildSectionLabel(String title, AppColorTheme colors) {
     return Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 8),
       child: Text(
         title,
         style: PremiumTypography.labelMedium.copyWith(
-          color: PremiumColors.textSecondary(isDark),
+          color: colors.textSecondary,
         ),
       ),
     );
   }
 
   Widget _buildGroupedCard({
-    required bool isDark,
-    required bool trueBlack,
-    required Color dividerColor,
+    required AppColorTheme colors,
     required List<Widget> children,
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: PremiumColors.surface(isDark, trueBlack: trueBlack),
+        color: colors.surface,
         borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
-        border: Border.all(color: dividerColor),
-        boxShadow: PremiumShadows.subtleCard(isDark),
+        border: Border.all(color: colors.divider),
+        boxShadow: PremiumShadows.subtleCard(colors.isDark),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -372,8 +348,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _buildThemeSelectorRow(
     theme_service.ThemeService themeService,
-    bool isDark,
-    Color dividerColor,
+    AppColorTheme colors,
   ) {
     return Padding(
       padding: const EdgeInsets.all(16),
@@ -385,14 +360,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w500,
-              color: PremiumColors.textPrimary(isDark),
+              color: colors.textPrimary,
             ),
           ),
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
-              color: PremiumColors.surfaceSecondary(isDark),
+              color: colors.surfaceSecondary,
               borderRadius: BorderRadius.circular(PremiumSpacing.radiusMd),
             ),
             child: Row(
@@ -402,8 +377,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   icon: Icons.brightness_auto_rounded,
                   selected:
                       themeService.themeMode == theme_service.ThemeMode.system,
-                  isDark: isDark,
-                  dividerColor: dividerColor,
+                  colors: colors,
                   onTap: () =>
                       themeService.setThemeMode(theme_service.ThemeMode.system),
                 ),
@@ -412,8 +386,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   icon: Icons.light_mode_rounded,
                   selected:
                       themeService.themeMode == theme_service.ThemeMode.light,
-                  isDark: isDark,
-                  dividerColor: dividerColor,
+                  colors: colors,
                   onTap: () =>
                       themeService.setThemeMode(theme_service.ThemeMode.light),
                 ),
@@ -422,8 +395,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   icon: Icons.dark_mode_rounded,
                   selected:
                       themeService.themeMode == theme_service.ThemeMode.dark,
-                  isDark: isDark,
-                  dividerColor: dividerColor,
+                  colors: colors,
                   onTap: () =>
                       themeService.setThemeMode(theme_service.ThemeMode.dark),
                 ),
@@ -439,8 +411,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required String label,
     IconData? icon,
     required bool selected,
-    required bool isDark,
-    required Color dividerColor,
+    required AppColorTheme colors,
     required VoidCallback onTap,
   }) {
     return Expanded(
@@ -454,11 +425,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             curve: PremiumMotion.curve,
             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
             decoration: BoxDecoration(
-              color: selected
-                  ? PremiumColors.surface(isDark)
-                  : Colors.transparent,
+              color: selected ? colors.surface : Colors.transparent,
               borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
-              border: selected ? Border.all(color: dividerColor) : null,
+              border: selected ? Border.all(color: colors.divider) : null,
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -467,9 +436,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Icon(
                     icon,
                     size: 15,
-                    color: selected
-                        ? PremiumColors.textPrimary(isDark)
-                        : PremiumColors.textSecondary(isDark),
+                    color: selected ? colors.textPrimary : colors.textSecondary,
                   ),
                   const SizedBox(width: 6),
                 ],
@@ -483,8 +450,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                       fontFeatures: PremiumTypography.tabular,
                       color: selected
-                          ? PremiumColors.textPrimary(isDark)
-                          : PremiumColors.textSecondary(isDark),
+                          ? colors.textPrimary
+                          : colors.textSecondary,
                     ),
                   ),
                 ),
@@ -501,7 +468,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required String subtitle,
     required IconData icon,
     required bool value,
-    required bool isDark,
+    required AppColorTheme colors,
     required ValueChanged<bool> onChanged,
     bool enabled = true,
   }) {
@@ -513,15 +480,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             width: 32,
             height: 32,
             decoration: BoxDecoration(
-              color: PremiumColors.surfaceSecondary(isDark),
+              color: colors.surfaceSecondary,
               borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
             ),
             child: Icon(
               icon,
               size: 17,
-              color: enabled
-                  ? PremiumColors.textPrimary(isDark)
-                  : PremiumColors.textTertiary(isDark),
+              color: enabled ? colors.textPrimary : colors.textTertiary,
             ),
           ),
           const SizedBox(width: 12),
@@ -534,9 +499,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: enabled
-                        ? PremiumColors.textPrimary(isDark)
-                        : PremiumColors.textTertiary(isDark),
+                    color: enabled ? colors.textPrimary : colors.textTertiary,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -544,7 +507,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   subtitle,
                   style: TextStyle(
                     fontSize: 12,
-                    color: PremiumColors.textSecondary(isDark),
+                    color: colors.textSecondary,
                   ),
                 ),
               ],
@@ -553,7 +516,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Switch.adaptive(
             value: value,
             onChanged: enabled ? onChanged : null,
-            activeTrackColor: PremiumColors.brandRed,
+            activeTrackColor: colors.primary,
           ),
         ],
       ),
@@ -562,8 +525,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _buildTextScaleRow(
     theme_service.ThemeService themeService,
-    bool isDark,
-    Color dividerColor,
+    AppColorTheme colors,
   ) {
     return Padding(
       padding: const EdgeInsets.all(16),
@@ -576,13 +538,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: PremiumColors.surfaceSecondary(isDark),
+                  color: colors.surfaceSecondary,
                   borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
                 ),
                 child: Icon(
                   Icons.format_size_rounded,
                   size: 17,
-                  color: PremiumColors.textPrimary(isDark),
+                  color: colors.textPrimary,
                 ),
               ),
               const SizedBox(width: 12),
@@ -595,14 +557,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: PremiumColors.textPrimary(isDark),
+                        color: colors.textPrimary,
                       ),
                     ),
                     Text(
                       'Adjust interface typography scale',
                       style: TextStyle(
                         fontSize: 12,
-                        color: PremiumColors.textSecondary(isDark),
+                        color: colors.textSecondary,
                       ),
                     ),
                   ],
@@ -614,7 +576,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Container(
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
-              color: PremiumColors.surfaceSecondary(isDark),
+              color: colors.surfaceSecondary,
               borderRadius: BorderRadius.circular(PremiumSpacing.radiusMd),
             ),
             child: Row(
@@ -622,22 +584,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _buildSegmentedOption(
                   label: '100%',
                   selected: (themeService.textScaleFactor - 1.0).abs() < 0.05,
-                  isDark: isDark,
-                  dividerColor: dividerColor,
+                  colors: colors,
                   onTap: () => themeService.setTextScaleFactor(1.0),
                 ),
                 _buildSegmentedOption(
                   label: '115%',
                   selected: (themeService.textScaleFactor - 1.15).abs() < 0.05,
-                  isDark: isDark,
-                  dividerColor: dividerColor,
+                  colors: colors,
                   onTap: () => themeService.setTextScaleFactor(1.15),
                 ),
                 _buildSegmentedOption(
                   label: '130%',
                   selected: (themeService.textScaleFactor - 1.30).abs() < 0.05,
-                  isDark: isDark,
-                  dividerColor: dividerColor,
+                  colors: colors,
                   onTap: () => themeService.setTextScaleFactor(1.30),
                 ),
               ],
@@ -650,8 +609,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _buildPageLayoutRow(
     theme_service.ThemeService themeService,
-    bool isDark,
-    Color dividerColor,
+    AppColorTheme colors,
   ) {
     final isFitPage = themeService.defaultPageLayout == 'single';
     return Padding(
@@ -665,13 +623,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: PremiumColors.surfaceSecondary(isDark),
+                  color: colors.surfaceSecondary,
                   borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
                 ),
                 child: Icon(
                   Icons.auto_stories_rounded,
                   size: 17,
-                  color: PremiumColors.textPrimary(isDark),
+                  color: colors.textPrimary,
                 ),
               ),
               const SizedBox(width: 12),
@@ -684,14 +642,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: PremiumColors.textPrimary(isDark),
+                        color: colors.textPrimary,
                       ),
                     ),
                     Text(
                       'How pages are laid out when a PDF opens',
                       style: TextStyle(
                         fontSize: 12,
-                        color: PremiumColors.textSecondary(isDark),
+                        color: colors.textSecondary,
                       ),
                     ),
                   ],
@@ -703,7 +661,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Container(
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
-              color: PremiumColors.surfaceSecondary(isDark),
+              color: colors.surfaceSecondary,
               borderRadius: BorderRadius.circular(PremiumSpacing.radiusMd),
             ),
             child: Row(
@@ -711,15 +669,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _buildSegmentedOption(
                   label: 'Fit Page',
                   selected: isFitPage,
-                  isDark: isDark,
-                  dividerColor: dividerColor,
+                  colors: colors,
                   onTap: () => themeService.setDefaultPageLayout('single'),
                 ),
                 _buildSegmentedOption(
                   label: 'Continuous',
                   selected: !isFitPage,
-                  isDark: isDark,
-                  dividerColor: dividerColor,
+                  colors: colors,
                   onTap: () => themeService.setDefaultPageLayout('continuous'),
                 ),
               ],
@@ -730,21 +686,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildOpenerCard(
-    BuildContext context,
-    bool isDark, {
-    required bool trueBlack,
-    required Color dividerColor,
-  }) {
+  Widget _buildOpenerCard(BuildContext context, AppColorTheme colors) {
     final info = _pdfOpenerService.getPlatformOpenerDetails();
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: PremiumColors.surface(isDark, trueBlack: trueBlack),
+        color: colors.surface,
         borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
-        border: Border.all(color: dividerColor),
-        boxShadow: PremiumShadows.subtleCard(isDark),
+        border: Border.all(color: colors.divider),
+        boxShadow: PremiumShadows.subtleCard(colors.isDark),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -755,17 +706,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(
-                  color: PremiumColors.brandRed.withValues(
-                    alpha: isDark ? 0.18 : 0.10,
-                  ),
+                  color: colors.accentSoft,
                   borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
                 ),
                 child: Icon(
                   Icons.picture_as_pdf_rounded,
                   size: 18,
-                  color: isDark
-                      ? PremiumColors.brandRedDarkMode
-                      : PremiumColors.brandRed,
+                  color: colors.accent,
                 ),
               ),
               const SizedBox(width: 12),
@@ -783,7 +730,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
-                              color: PremiumColors.textPrimary(isDark),
+                              color: colors.textPrimary,
                             ),
                           ),
                         ),
@@ -796,7 +743,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
-                              color: PremiumColors.semanticSuccess(isDark),
+                              color: colors.success,
                             ),
                           ),
                         ),
@@ -807,7 +754,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       info.status,
                       style: TextStyle(
                         fontSize: 12,
-                        color: PremiumColors.textSecondary(isDark),
+                        color: colors.textSecondary,
                       ),
                     ),
                   ],
@@ -819,7 +766,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Text(
             info.instructions,
             style: PremiumTypography.bodySmall.copyWith(
-              color: PremiumColors.textSecondary(isDark),
+              color: colors.textSecondary,
             ),
           ),
           const SizedBox(height: 14),
@@ -855,12 +802,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required IconData icon,
     required String actionLabel,
     required bool isDestructive,
-    required bool isDark,
+    required AppColorTheme colors,
     required VoidCallback onTap,
   }) {
-    final actionColor = isDestructive
-        ? PremiumColors.semanticError(isDark)
-        : (isDark ? PremiumColors.brandRedDarkMode : PremiumColors.brandRed);
+    final actionColor = isDestructive ? colors.error : colors.accent;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -870,15 +815,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             width: 32,
             height: 32,
             decoration: BoxDecoration(
-              color: PremiumColors.surfaceSecondary(isDark),
+              color: colors.surfaceSecondary,
               borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
             ),
             child: Icon(
               icon,
               size: 17,
-              color: isDestructive
-                  ? actionColor
-                  : PremiumColors.textPrimary(isDark),
+              color: isDestructive ? actionColor : colors.textPrimary,
             ),
           ),
           const SizedBox(width: 12),
@@ -891,7 +834,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: PremiumColors.textPrimary(isDark),
+                    color: colors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -899,7 +842,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   subtitle,
                   style: TextStyle(
                     fontSize: 12,
-                    color: PremiumColors.textSecondary(isDark),
+                    color: colors.textSecondary,
                   ),
                 ),
               ],
@@ -923,7 +866,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required String subtitle,
     IconData? icon,
     Widget? iconWidget,
-    required bool isDark,
+    required AppColorTheme colors,
     required VoidCallback onTap,
   }) {
     return Material(
@@ -938,7 +881,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: PremiumColors.surfaceSecondary(isDark),
+                  color: colors.surfaceSecondary,
                   borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
                 ),
                 child: Center(
@@ -946,7 +889,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       Icon(
                         icon,
                         size: 17,
-                        color: PremiumColors.textPrimary(isDark),
+                        color: colors.textPrimary,
                       ),
                 ),
               ),
@@ -960,7 +903,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: PremiumColors.textPrimary(isDark),
+                        color: colors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -968,7 +911,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle,
                       style: TextStyle(
                         fontSize: 12,
-                        color: PremiumColors.textSecondary(isDark),
+                        color: colors.textSecondary,
                       ),
                     ),
                   ],
@@ -977,7 +920,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Icon(
                 Icons.chevron_right_rounded,
                 size: 18,
-                color: PremiumColors.textTertiary(isDark),
+                color: colors.textTertiary,
               ),
             ],
           ),
@@ -990,6 +933,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     BuildContext context,
     theme_service.ThemeService themeService,
   ) async {
+    final colors = context.appColors;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -1005,9 +949,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: TextButton.styleFrom(
-              foregroundColor: PremiumColors.semanticError(
-                Theme.of(ctx).brightness == Brightness.dark,
-              ),
+              foregroundColor: colors.error,
             ),
             child: const Text('Clear'),
           ),

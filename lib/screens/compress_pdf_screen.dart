@@ -44,8 +44,11 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Selected: ${picked.name}'),
-          backgroundColor: Colors.green,
+          content: Text(
+            'Selected: ${picked.name}',
+            style: TextStyle(color: context.appColors.onSuccess),
+          ),
+          backgroundColor: context.appColors.success,
         ),
       );
     } catch (e) {
@@ -165,8 +168,9 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
             SnackBar(
               content: Text(
                 'Compressed: ${(compressedSize / 1024).toStringAsFixed(2)} KB (reduced by $reduction%). Downloaded to browser!',
+                style: TextStyle(color: context.appColors.onSuccess),
               ),
-              backgroundColor: Colors.green,
+              backgroundColor: context.appColors.success,
             ),
           );
           Navigator.push(
@@ -381,20 +385,19 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.appColors;
     final width = MediaQuery.of(context).size.width;
     final isMobile = width < 600;
-    final dividerColor = PremiumColors.divider(isDark);
 
     return Scaffold(
-      backgroundColor: PremiumColors.bg(isDark),
+      backgroundColor: colors.bg,
       appBar: AppBar(title: const Text('Compress PDF')),
       bottomNavigationBar: SafeArea(
         child: Container(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
           decoration: BoxDecoration(
-            color: PremiumColors.chrome(isDark),
-            border: Border(top: BorderSide(color: dividerColor)),
+            color: colors.chrome,
+            border: Border(top: BorderSide(color: colors.divider)),
           ),
           child: Center(
             heightFactor: 1,
@@ -419,12 +422,12 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
                           ? null
                           : compressPdf,
                       icon: _isProcessing
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 16,
                               height: 16,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white,
+                                color: colors.onPrimary,
                               ),
                             )
                           : const Icon(Icons.compress_rounded, size: 17),
@@ -453,26 +456,26 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
                   Text(
                     'Compress PDF',
                     style: PremiumTypography.headlineLarge.copyWith(
-                      color: PremiumColors.textPrimary(isDark),
+                      color: colors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'Reduce file size locally while choosing the output quality level.',
                     style: PremiumTypography.bodyMedium.copyWith(
-                      color: PremiumColors.textSecondary(isDark),
+                      color: colors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 18),
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: PremiumColors.surface(isDark),
+                      color: colors.surface,
                       borderRadius: BorderRadius.circular(
                         PremiumSpacing.radiusLg,
                       ),
-                      border: Border.all(color: dividerColor),
-                      boxShadow: PremiumShadows.subtleCard(isDark),
+                      border: Border.all(color: colors.divider),
+                      boxShadow: PremiumShadows.subtleCard(colors.isDark),
                     ),
                     child: Row(
                       children: [
@@ -480,9 +483,7 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(
-                            color: PremiumColors.brandRed.withValues(
-                              alpha: isDark ? 0.18 : 0.10,
-                            ),
+                            color: colors.accentSoft,
                             borderRadius: BorderRadius.circular(
                               PremiumSpacing.radiusMd,
                             ),
@@ -491,9 +492,7 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
                             _pdfPath == null
                                 ? Icons.upload_file_rounded
                                 : Icons.picture_as_pdf_rounded,
-                            color: isDark
-                                ? PremiumColors.brandRedDarkMode
-                                : PremiumColors.brandRed,
+                            color: colors.accent,
                             size: 22,
                           ),
                         ),
@@ -509,7 +508,7 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: PremiumTypography.labelLarge.copyWith(
-                                  color: PremiumColors.textPrimary(isDark),
+                                  color: colors.textPrimary,
                                 ),
                               ),
                               const SizedBox(height: 2),
@@ -520,7 +519,7 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
                                 style: TextStyle(
                                   fontSize: 12.5,
                                   fontFeatures: PremiumTypography.tabular,
-                                  color: PremiumColors.textSecondary(isDark),
+                                  color: colors.textSecondary,
                                 ),
                               ),
                             ],
@@ -546,12 +545,12 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: PremiumColors.surface(isDark),
+                      color: colors.surface,
                       borderRadius: BorderRadius.circular(
                         PremiumSpacing.radiusLg,
                       ),
-                      border: Border.all(color: dividerColor),
-                      boxShadow: PremiumShadows.subtleCard(isDark),
+                      border: Border.all(color: colors.divider),
+                      boxShadow: PremiumShadows.subtleCard(colors.isDark),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -562,7 +561,7 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
                             Text(
                               'Compression Level',
                               style: PremiumTypography.labelLarge.copyWith(
-                                color: PremiumColors.textPrimary(isDark),
+                                color: colors.textPrimary,
                               ),
                             ),
                             Text(
@@ -571,9 +570,7 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w500,
                                 fontFeatures: PremiumTypography.tabular,
-                                color: isDark
-                                    ? PremiumColors.brandRedDarkMode
-                                    : PremiumColors.brandRed,
+                                color: colors.accent,
                               ),
                             ),
                           ],
@@ -582,7 +579,7 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
                         Container(
                           padding: const EdgeInsets.all(3),
                           decoration: BoxDecoration(
-                            color: PremiumColors.surfaceSecondary(isDark),
+                            color: colors.surfaceSecondary,
                             borderRadius: BorderRadius.circular(
                               PremiumSpacing.radiusMd,
                             ),
@@ -592,22 +589,19 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
                               _buildPresetOption(
                                 label: 'Screen',
                                 selected: _quality <= 40,
-                                isDark: isDark,
-                                dividerColor: dividerColor,
+                                colors: colors,
                                 onTap: () => setState(() => _quality = 30),
                               ),
                               _buildPresetOption(
                                 label: 'eBook',
                                 selected: _quality > 40 && _quality <= 65,
-                                isDark: isDark,
-                                dividerColor: dividerColor,
+                                colors: colors,
                                 onTap: () => setState(() => _quality = 60),
                               ),
                               _buildPresetOption(
                                 label: 'Print',
                                 selected: _quality > 65,
-                                isDark: isDark,
-                                dividerColor: dividerColor,
+                                colors: colors,
                                 onTap: () => setState(() => _quality = 85),
                               ),
                             ],
@@ -619,7 +613,7 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
                           min: 20,
                           max: 90,
                           divisions: 7,
-                          activeColor: PremiumColors.brandRed,
+                          activeColor: colors.primary,
                           label: _getQualityLabel(_quality),
                           onChanged: (v) =>
                               setState(() => _quality = v.toInt()),
@@ -627,7 +621,7 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
                         Text(
                           _getQualityDescription(_quality),
                           style: PremiumTypography.bodySmall.copyWith(
-                            color: PremiumColors.textSecondary(isDark),
+                            color: colors.textSecondary,
                           ),
                         ),
                       ],
@@ -641,7 +635,7 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
                       child: Text(
                         'Compressing PDF...',
                         style: PremiumTypography.bodySmall.copyWith(
-                          color: PremiumColors.textSecondary(isDark),
+                          color: colors.textSecondary,
                         ),
                       ),
                     ),
@@ -658,8 +652,7 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
   Widget _buildPresetOption({
     required String label,
     required bool selected,
-    required bool isDark,
-    required Color dividerColor,
+    required AppColorTheme colors,
     required VoidCallback onTap,
   }) {
     return Expanded(
@@ -673,11 +666,9 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
             curve: PremiumMotion.curve,
             padding: const EdgeInsets.symmetric(vertical: 8),
             decoration: BoxDecoration(
-              color: selected
-                  ? PremiumColors.surface(isDark)
-                  : Colors.transparent,
+              color: selected ? colors.surface : Colors.transparent,
               borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
-              border: selected ? Border.all(color: dividerColor) : null,
+              border: selected ? Border.all(color: colors.divider) : null,
             ),
             child: Center(
               child: Text(
@@ -685,9 +676,7 @@ class _CompressPdfScreenState extends State<CompressPdfScreen> {
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  color: selected
-                      ? PremiumColors.textPrimary(isDark)
-                      : PremiumColors.textSecondary(isDark),
+                  color: selected ? colors.textPrimary : colors.textSecondary,
                 ),
               ),
             ),

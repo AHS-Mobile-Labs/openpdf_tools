@@ -36,133 +36,133 @@ class _ConvertFromPdfScreenState extends State<ConvertFromPdfScreen> {
       format: 'Word',
       fileExtension: 'docx',
       icon: Icons.description,
-      color: Color(0xFF2E5090),
+      color: AppPaletteTokens.brandRed,
     ),
     ConversionFormat(
       name: 'PDF to PowerPoint',
       format: 'PowerPoint',
       fileExtension: 'pptx',
       icon: Icons.slideshow,
-      color: Color(0xFFD24726),
+      color: AppPaletteTokens.brandRed,
     ),
     ConversionFormat(
       name: 'PDF to Excel',
       format: 'Excel',
       fileExtension: 'xlsx',
       icon: Icons.table_chart,
-      color: Color(0xFF107C10),
+      color: AppPaletteTokens.brandRed,
     ),
     ConversionFormat(
       name: 'PDF to Images',
       format: 'Images',
       fileExtension: 'zip',
       icon: Icons.collections,
-      color: Color(0xFF9C27B0),
+      color: AppPaletteTokens.brandRed,
     ),
     ConversionFormat(
       name: 'PDF to JPG',
       format: 'JPG',
       fileExtension: 'jpg',
       icon: Icons.image,
-      color: Color(0xFFFF9800),
+      color: AppPaletteTokens.brandRed,
     ),
     ConversionFormat(
       name: 'PDF to PNG',
       format: 'PNG',
       fileExtension: 'png',
       icon: Icons.image,
-      color: Color(0xFF2196F3),
+      color: AppPaletteTokens.brandRed,
     ),
     ConversionFormat(
       name: 'PDF to SVG',
       format: 'SVG',
       fileExtension: 'svg',
       icon: Icons.image,
-      color: Color(0xFFFFB81C),
+      color: AppPaletteTokens.brandRed,
     ),
     ConversionFormat(
       name: 'PDF to DOCX',
       format: 'DOCX',
       fileExtension: 'docx',
       icon: Icons.file_present,
-      color: Color(0xFF4472C4),
+      color: AppPaletteTokens.brandRed,
     ),
     ConversionFormat(
       name: 'PDF to PPTX',
       format: 'PPTX',
       fileExtension: 'pptx',
       icon: Icons.file_present,
-      color: Color(0xFFED7D31),
+      color: AppPaletteTokens.brandRed,
     ),
     ConversionFormat(
       name: 'PDF to XLSX',
       format: 'XLSX',
       fileExtension: 'xlsx',
       icon: Icons.file_present,
-      color: Color(0xFF70AD47),
+      color: AppPaletteTokens.brandRed,
     ),
     ConversionFormat(
       name: 'PDF to ODT',
       format: 'ODT',
       fileExtension: 'odt',
       icon: Icons.file_present,
-      color: Color(0xFF1F497D),
+      color: AppPaletteTokens.brandRed,
     ),
     ConversionFormat(
       name: 'PDF to ODS',
       format: 'ODS',
       fileExtension: 'ods',
       icon: Icons.file_present,
-      color: Color(0xFF6AA84F),
+      color: AppPaletteTokens.brandRed,
     ),
     ConversionFormat(
       name: 'PDF to ODP',
       format: 'ODP',
       fileExtension: 'odp',
       icon: Icons.file_present,
-      color: Color(0xFFFF6B6B),
+      color: AppPaletteTokens.brandRed,
     ),
     ConversionFormat(
       name: 'PDF to Text',
       format: 'Text',
       fileExtension: 'txt',
       icon: Icons.description,
-      color: Color(0xFF424242),
+      color: AppPaletteTokens.brandRed,
     ),
     ConversionFormat(
       name: 'PDF to RTF',
       format: 'RTF',
       fileExtension: 'rtf',
       icon: Icons.description,
-      color: Color(0xFF666666),
+      color: AppPaletteTokens.brandRed,
     ),
     ConversionFormat(
       name: 'PDF to EPUB',
       format: 'EPUB',
       fileExtension: 'epub',
       icon: Icons.book,
-      color: Color(0xFF8B4513),
+      color: AppPaletteTokens.brandRed,
     ),
     ConversionFormat(
       name: 'PDF to HTML',
       format: 'HTML',
       fileExtension: 'html',
       icon: Icons.code,
-      color: Color(0xFFE34C26),
+      color: AppPaletteTokens.brandRed,
     ),
     ConversionFormat(
       name: 'PDF to Secure PDF',
       format: 'SecurePDF',
       fileExtension: 'pdf',
       icon: Icons.lock,
-      color: Color(0xFF9C27B0),
+      color: AppPaletteTokens.brandRed,
     ),
     ConversionFormat(
       name: 'PDF to PDF/A',
       format: 'PDF/A',
       fileExtension: 'pdf',
       icon: Icons.archive,
-      color: Color(0xFF1976D2),
+      color: AppPaletteTokens.brandRed,
     ),
   ];
   Future<String> _getInitialDirectory() async {
@@ -571,10 +571,9 @@ class _ConvertFromPdfScreenState extends State<ConvertFromPdfScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.appColors;
     final width = MediaQuery.of(context).size.width;
     final isMobile = width < 600;
-    final dividerColor = PremiumColors.divider(isDark);
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
     final cols = width < 400
         ? 2
@@ -586,7 +585,7 @@ class _ConvertFromPdfScreenState extends State<ConvertFromPdfScreen> {
     final cardHeight = (118 * textScale.clamp(1.0, 1.35)).toDouble();
 
     return Scaffold(
-      backgroundColor: PremiumColors.bg(isDark),
+      backgroundColor: colors.bg,
       appBar: AppBar(title: const Text('Export from PDF')),
       body: SafeArea(
         child: Center(
@@ -608,19 +607,17 @@ class _ConvertFromPdfScreenState extends State<ConvertFromPdfScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: PremiumColors.surface(isDark),
+                        color: colors.surface,
                         borderRadius: BorderRadius.circular(
                           PremiumSpacing.radiusLg,
                         ),
-                        border: Border.all(color: dividerColor),
+                        border: Border.all(color: colors.divider),
                       ),
                       child: Row(
                         children: [
                           Icon(
                             Icons.picture_as_pdf_rounded,
-                            color: isDark
-                                ? PremiumColors.brandRedDarkMode
-                                : PremiumColors.brandRed,
+                            color: colors.accent,
                             size: 20,
                           ),
                           const SizedBox(width: 12),
@@ -631,7 +628,7 @@ class _ConvertFromPdfScreenState extends State<ConvertFromPdfScreen> {
                                 Text(
                                   'Selected PDF',
                                   style: PremiumTypography.labelMedium.copyWith(
-                                    color: PremiumColors.textSecondary(isDark),
+                                    color: colors.textSecondary,
                                   ),
                                 ),
                                 Text(
@@ -639,7 +636,7 @@ class _ConvertFromPdfScreenState extends State<ConvertFromPdfScreen> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: PremiumTypography.labelLarge.copyWith(
-                                    color: PremiumColors.textPrimary(isDark),
+                                    color: colors.textPrimary,
                                   ),
                                 ),
                               ],
@@ -669,12 +666,14 @@ class _ConvertFromPdfScreenState extends State<ConvertFromPdfScreen> {
                                   vertical: 40,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: PremiumColors.surface(isDark),
+                                  color: colors.surface,
                                   borderRadius: BorderRadius.circular(
                                     PremiumSpacing.radiusLg,
                                   ),
-                                  border: Border.all(color: dividerColor),
-                                  boxShadow: PremiumShadows.subtleCard(isDark),
+                                  border: Border.all(color: colors.divider),
+                                  boxShadow: PremiumShadows.subtleCard(
+                                    colors.isDark,
+                                  ),
                                 ),
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
@@ -683,9 +682,7 @@ class _ConvertFromPdfScreenState extends State<ConvertFromPdfScreen> {
                                       width: 48,
                                       height: 48,
                                       decoration: BoxDecoration(
-                                        color: PremiumColors.surfaceSecondary(
-                                          isDark,
-                                        ),
+                                        color: colors.surfaceSecondary,
                                         borderRadius: BorderRadius.circular(
                                           PremiumSpacing.radiusMd,
                                         ),
@@ -693,9 +690,7 @@ class _ConvertFromPdfScreenState extends State<ConvertFromPdfScreen> {
                                       child: Icon(
                                         Icons.transform_rounded,
                                         size: 24,
-                                        color: PremiumColors.textSecondary(
-                                          isDark,
-                                        ),
+                                        color: colors.textSecondary,
                                       ),
                                     ),
                                     const SizedBox(height: 14),
@@ -703,9 +698,7 @@ class _ConvertFromPdfScreenState extends State<ConvertFromPdfScreen> {
                                       'Select a PDF to export',
                                       style: PremiumTypography.headlineSmall
                                           .copyWith(
-                                            color: PremiumColors.textPrimary(
-                                              isDark,
-                                            ),
+                                            color: colors.textPrimary,
                                           ),
                                     ),
                                     const SizedBox(height: 4),
@@ -714,9 +707,7 @@ class _ConvertFromPdfScreenState extends State<ConvertFromPdfScreen> {
                                       textAlign: TextAlign.center,
                                       style: PremiumTypography.bodySmall
                                           .copyWith(
-                                            color: PremiumColors.textSecondary(
-                                              isDark,
-                                            ),
+                                            color: colors.textSecondary,
                                           ),
                                     ),
                                     const SizedBox(height: 20),
@@ -750,7 +741,7 @@ class _ConvertFromPdfScreenState extends State<ConvertFromPdfScreen> {
                             final isProcessing = _isProcessing && isSelected;
                             return _ConversionFormatCard(
                               format: format,
-                              isDark: isDark,
+                              colors: colors,
                               isProcessing: isProcessing,
                               isDisabled: _isProcessing && !isSelected,
                               onTap: _isProcessing
@@ -786,13 +777,13 @@ class ConversionFormat {
 
 class _ConversionFormatCard extends StatelessWidget {
   final ConversionFormat format;
-  final bool isDark;
+  final AppColorTheme colors;
   final bool isProcessing;
   final bool isDisabled;
   final VoidCallback? onTap;
   const _ConversionFormatCard({
     required this.format,
-    required this.isDark,
+    required this.colors,
     required this.isProcessing,
     required this.isDisabled,
     required this.onTap,
@@ -800,8 +791,6 @@ class _ConversionFormatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dividerColor = PremiumColors.divider(isDark);
-
     return Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
@@ -811,9 +800,9 @@ class _ConversionFormatCard extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
-            border: Border.all(color: dividerColor),
-            color: PremiumColors.surface(isDark),
-            boxShadow: PremiumShadows.subtleCard(isDark),
+            border: Border.all(color: colors.divider),
+            color: colors.surface,
+            boxShadow: PremiumShadows.subtleCard(colors.isDark),
           ),
           padding: const EdgeInsets.all(12),
           child: Stack(
@@ -829,14 +818,14 @@ class _ConversionFormatCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(
                           PremiumSpacing.radiusSm,
                         ),
-                        color: PremiumColors.surfaceSecondary(isDark),
+                        color: colors.surfaceSecondary,
                       ),
                       child: Icon(
                         format.icon,
                         size: 19,
                         color: isDisabled
-                            ? PremiumColors.textTertiary(isDark)
-                            : PremiumColors.textPrimary(isDark),
+                            ? colors.textTertiary
+                            : colors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -850,8 +839,8 @@ class _ConversionFormatCard extends StatelessWidget {
                         fontWeight: FontWeight.w500,
                         height: 1.25,
                         color: isDisabled
-                            ? PremiumColors.textTertiary(isDark)
-                            : PremiumColors.textPrimary(isDark),
+                            ? colors.textTertiary
+                            : colors.textPrimary,
                       ),
                     ),
                   ],
@@ -863,14 +852,16 @@ class _ConversionFormatCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(
                       PremiumSpacing.radiusLg,
                     ),
-                    color: Colors.black.withValues(alpha: 0.45),
+                    color: colors.scrim,
                   ),
-                  child: const Center(
+                  child: Center(
                     child: SizedBox(
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          colors.onPrimary,
+                        ),
                         strokeWidth: 2,
                       ),
                     ),

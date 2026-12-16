@@ -72,10 +72,14 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
         _startPageController.text = '1';
         _endPageController.text = pageCount.toString();
       });
+      final colors = context.appColors;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Selected: ${picked.name}'),
-          backgroundColor: PremiumColors.success,
+          content: Text(
+            'Selected: ${picked.name}',
+            style: TextStyle(color: colors.onSuccess),
+          ),
+          backgroundColor: colors.success,
         ),
       );
     } catch (e) {
@@ -234,8 +238,15 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
         _isProcessing = false;
         _errorMessage = errorMessage;
       });
+      final colors = context.appColors;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(errorMessage), backgroundColor: Colors.red),
+        SnackBar(
+          content: Text(
+            errorMessage,
+            style: TextStyle(color: colors.onError),
+          ),
+          backgroundColor: colors.error,
+        ),
       );
     }
   }
@@ -259,7 +270,7 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
     List<Uint8List>? webBytesList,
   }) {
     final firstFile = savedFiles.first;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.appColors;
     int totalBytes = 0;
     if (webBytesList != null) {
       for (final b in webBytesList) {
@@ -289,7 +300,7 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
           children: [
             Row(
               children: [
-                const Icon(Icons.check_circle, color: Colors.green, size: 28),
+                Icon(Icons.check_circle, color: colors.success, size: 28),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -304,14 +315,10 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: isDark
-                    ? PremiumColors.darkSurfaceSecondary
-                    : Colors.blue.shade50,
+                color: colors.infoSoft,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                  color: isDark
-                      ? PremiumColors.darkDivider
-                      : Colors.blue.shade100,
+                  color: colors.info.withValues(alpha: 0.25),
                 ),
               ),
               child: Column(
@@ -320,9 +327,7 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
                   Text(
                     'Total Output Size: $sizeDisplay',
                     style: TextStyle(
-                      color: isDark
-                          ? PremiumColors.darkText
-                          : Colors.blue.shade900,
+                      color: colors.textPrimary,
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
                     ),
@@ -331,9 +336,7 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
                   Text(
                     kIsWeb ? 'Downloaded to browser' : 'Saved to: ${firstFile.displayPath}',
                     style: TextStyle(
-                      color: isDark
-                          ? PremiumColors.darkTextSecondary
-                          : Colors.blue.shade800,
+                      color: colors.textSecondary,
                       fontSize: 12,
                     ),
                   ),
@@ -386,27 +389,25 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
     return PlatformFileHandler.getHumanReadableFileSize(bytes);
   }
 
-  Widget _buildErrorBanner(bool isDark) {
+  Widget _buildErrorBanner(AppColorTheme colors) {
     if (_errorMessage == null) return const SizedBox.shrink();
     return Container(
       margin: const EdgeInsets.only(top: 16),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: PremiumColors.error.withValues(alpha: isDark ? 0.16 : 0.08),
+        color: colors.errorSoft,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: PremiumColors.error.withValues(alpha: 0.28)),
+        border: Border.all(color: colors.error.withValues(alpha: 0.28)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline, color: PremiumColors.error),
+          Icon(Icons.error_outline, color: colors.error),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               _errorMessage!,
               style: PremiumTypography.bodySmall.copyWith(
-                color: isDark
-                    ? PremiumColors.darkText
-                    : PremiumColors.lightText,
+                color: colors.textPrimary,
               ),
             ),
           ),
@@ -415,21 +416,15 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
     );
   }
 
-  Widget _buildFileCard(bool isDark) {
+  Widget _buildFileCard(AppColorTheme colors) {
     final hasFile = _pdfPath != null;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark
-            ? PremiumColors.darkSurfacePrimary
-            : PremiumColors.lightSurfacePrimary,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: isDark
-              ? PremiumColors.darkDivider
-              : PremiumColors.lightDivider,
-        ),
+        border: Border.all(color: colors.divider),
       ),
       child: Row(
         children: [
@@ -437,12 +432,12 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
             width: 52,
             height: 52,
             decoration: BoxDecoration(
-              color: PremiumColors.luxuryRed.withValues(alpha: 0.10),
+              color: colors.accentSoft,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(
               hasFile ? Icons.picture_as_pdf : Icons.upload_file,
-              color: PremiumColors.luxuryRed,
+              color: colors.accent,
               size: 28,
             ),
           ),
@@ -456,9 +451,7 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: PremiumTypography.labelLarge.copyWith(
-                    color: isDark
-                        ? PremiumColors.darkText
-                        : PremiumColors.lightText,
+                    color: colors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -469,9 +462,7 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: PremiumTypography.bodySmall.copyWith(
-                    color: isDark
-                        ? PremiumColors.darkTextSecondary
-                        : PremiumColors.lightTextSecondary,
+                    color: colors.textSecondary,
                   ),
                 ),
               ],
@@ -489,7 +480,7 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
   }
 
   Widget _buildModeCard({
-    required bool isDark,
+    required AppColorTheme colors,
     required bool selected,
     required IconData icon,
     required String title,
@@ -502,23 +493,15 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: selected
-              ? PremiumColors.luxuryRed.withValues(alpha: 0.10)
-              : (isDark
-                    ? PremiumColors.darkSurfacePrimary
-                    : PremiumColors.lightSurfacePrimary),
+          color: selected ? colors.accentSoft : colors.surface,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: selected
-                ? PremiumColors.luxuryRed
-                : (isDark
-                      ? PremiumColors.darkDivider
-                      : PremiumColors.lightDivider),
+            color: selected ? colors.accent : colors.divider,
           ),
         ),
         child: Row(
           children: [
-            Icon(icon, color: PremiumColors.luxuryRed),
+            Icon(icon, color: colors.accent),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -527,18 +510,14 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
                   Text(
                     title,
                     style: PremiumTypography.labelLarge.copyWith(
-                      color: isDark
-                          ? PremiumColors.darkText
-                          : PremiumColors.lightText,
+                      color: colors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     subtitle,
                     style: PremiumTypography.bodySmall.copyWith(
-                      color: isDark
-                          ? PremiumColors.darkTextSecondary
-                          : PremiumColors.lightTextSecondary,
+                      color: colors.textSecondary,
                     ),
                   ),
                 ],
@@ -546,7 +525,7 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
             ),
             Icon(
               selected ? Icons.check_circle : Icons.radio_button_unchecked,
-              color: selected ? PremiumColors.luxuryRed : Colors.grey,
+              color: selected ? colors.accent : colors.textTertiary,
             ),
           ],
         ),
@@ -554,15 +533,15 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
     );
   }
 
-  Widget _buildBottomBar(bool isDark) {
+  Widget _buildBottomBar(AppColorTheme colors) {
     final canSplit = !_isProcessing && _pdfPath != null;
     return SafeArea(
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
         decoration: BoxDecoration(
-          color: PremiumColors.chrome(isDark),
+          color: colors.chrome,
           border: Border(
-            top: BorderSide(color: PremiumColors.divider(isDark)),
+            top: BorderSide(color: colors.divider),
           ),
         ),
         child: Center(
@@ -586,12 +565,14 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
                   child: ElevatedButton.icon(
                     onPressed: canSplit ? _splitPdf : null,
                     icon: _isProcessing
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 16,
                             height: 16,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation(Colors.white),
+                              valueColor: AlwaysStoppedAnimation(
+                                colors.onPrimary,
+                              ),
                             ),
                           )
                         : const Icon(Icons.call_split, size: 17),
@@ -608,82 +589,75 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.appColors;
     final isMobile = MediaQuery.of(context).size.width < 600;
     return Scaffold(
+      backgroundColor: colors.bg,
       appBar: AppBar(
         title: const Text('Split PDF'),
         elevation: 0,
       ),
-      bottomNavigationBar: _buildBottomBar(isDark),
-      body: Container(
-        color: isDark ? PremiumColors.darkBg : PremiumColors.lightBg,
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-            isMobile ? 16 : 24,
-            16,
-            isMobile ? 16 : 24,
-            24,
-          ),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 760),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Split PDF',
-                    style: PremiumTypography.headlineLarge.copyWith(
-                      color: isDark
-                          ? PremiumColors.darkText
-                          : PremiumColors.lightText,
-                    ),
+      bottomNavigationBar: _buildBottomBar(colors),
+      body: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          isMobile ? 16 : 24,
+          16,
+          isMobile ? 16 : 24,
+          24,
+        ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Split PDF',
+                  style: PremiumTypography.headlineLarge.copyWith(
+                    color: colors.textPrimary,
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Extract every page into separate PDFs, or keep one page range as a new PDF.',
-                    style: PremiumTypography.bodyMedium.copyWith(
-                      color: isDark
-                          ? PremiumColors.darkTextSecondary
-                          : PremiumColors.lightTextSecondary,
-                    ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Extract every page into separate PDFs, or keep one page range as a new PDF.',
+                  style: PremiumTypography.bodyMedium.copyWith(
+                    color: colors.textSecondary,
                   ),
-                  const SizedBox(height: 18),
-                  _buildFileCard(isDark),
-                  _buildErrorBanner(isDark),
-                  if (_isProcessing) ...[
-                    const SizedBox(height: 16),
-                    const LinearProgressIndicator(),
-                  ],
-                  const SizedBox(height: 22),
-                  Text(
-                    'Split Mode',
-                    style: PremiumTypography.headlineSmall.copyWith(
-                      color: isDark
-                          ? PremiumColors.darkText
-                          : PremiumColors.lightText,
-                    ),
+                ),
+                const SizedBox(height: 18),
+                _buildFileCard(colors),
+                _buildErrorBanner(colors),
+                if (_isProcessing) ...[
+                  const SizedBox(height: 16),
+                  const LinearProgressIndicator(),
+                ],
+                const SizedBox(height: 22),
+                Text(
+                  'Split Mode',
+                  style: PremiumTypography.headlineSmall.copyWith(
+                    color: colors.textPrimary,
                   ),
-                  const SizedBox(height: 10),
-                  _buildModeCard(
-                    isDark: isDark,
-                    selected: _extractAllPages,
-                    icon: Icons.dashboard_outlined,
-                    title: 'All Pages',
-                    subtitle: _pageCount == null
-                        ? 'Create one PDF per page.'
-                        : 'Create ${_pageCount!} separate PDF file(s).',
-                    onTap: () => setState(() => _extractAllPages = true),
-                  ),
-                  const SizedBox(height: 10),
-                  _buildModeCard(
-                    isDark: isDark,
-                    selected: !_extractAllPages,
-                    icon: Icons.view_agenda_outlined,
-                    title: 'Page Range',
-                    subtitle: 'Create one PDF from a selected range.',
-                    onTap: () => setState(() => _extractAllPages = false),
-                  ),
+                ),
+                const SizedBox(height: 10),
+                _buildModeCard(
+                  colors: colors,
+                  selected: _extractAllPages,
+                  icon: Icons.dashboard_outlined,
+                  title: 'All Pages',
+                  subtitle: _pageCount == null
+                      ? 'Create one PDF per page.'
+                      : 'Create ${_pageCount!} separate PDF file(s).',
+                  onTap: () => setState(() => _extractAllPages = true),
+                ),
+                const SizedBox(height: 10),
+                _buildModeCard(
+                  colors: colors,
+                  selected: !_extractAllPages,
+                  icon: Icons.view_agenda_outlined,
+                  title: 'Page Range',
+                  subtitle: 'Create one PDF from a selected range.',
+                  onTap: () => setState(() => _extractAllPages = false),
+                ),
                   if (!_extractAllPages) ...[
                     const SizedBox(height: 14),
                     Row(
@@ -723,7 +697,6 @@ class _SplitPdfScreenState extends State<SplitPdfScreen> {
             ),
           ),
         ),
-      ),
-    );
+      );
   }
 }

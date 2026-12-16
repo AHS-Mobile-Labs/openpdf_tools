@@ -40,8 +40,7 @@ class ModernNavigationRail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final dividerColor = PremiumColors.divider(isDark);
+    final colors = context.appColors;
     final width = isExpanded ? 248.0 : 68.0;
 
     return AnimatedContainer(
@@ -49,8 +48,8 @@ class ModernNavigationRail extends StatelessWidget {
       curve: PremiumMotion.curve,
       width: width,
       decoration: BoxDecoration(
-        color: PremiumColors.chrome(isDark),
-        border: Border(right: BorderSide(color: dividerColor, width: 1)),
+        color: colors.chrome,
+        border: Border(right: BorderSide(color: colors.divider, width: 1)),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -65,7 +64,7 @@ class ModernNavigationRail extends StatelessWidget {
                   ),
                   child: header!,
                 ),
-                Divider(color: dividerColor, height: 1),
+                Divider(color: colors.divider, height: 1),
               ],
               Expanded(
                 child: ListView.builder(
@@ -98,7 +97,7 @@ class ModernNavigationRail extends StatelessWidget {
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
                                 letterSpacing: 0.1,
-                                color: PremiumColors.textTertiary(isDark),
+                                color: colors.textTertiary,
                               ),
                             ),
                           ),
@@ -127,9 +126,7 @@ class ModernNavigationRail extends StatelessWidget {
                                       PremiumSpacing.radiusSm,
                                     ),
                                     color: isSelected
-                                        ? PremiumColors.brandRed.withValues(
-                                            alpha: isDark ? 0.18 : 0.10,
-                                          )
+                                        ? colors.accentSoft
                                         : Colors.transparent,
                                   ),
                                   padding: EdgeInsets.symmetric(
@@ -146,13 +143,8 @@ class ModernNavigationRail extends StatelessWidget {
                                           item.icon,
                                           size: 17,
                                           color: isSelected
-                                              ? (isDark
-                                                    ? PremiumColors
-                                                          .brandRedDarkMode
-                                                    : PremiumColors.brandRed)
-                                              : PremiumColors.textSecondary(
-                                                  isDark,
-                                                ),
+                                              ? colors.accent
+                                              : colors.textSecondary,
                                         ),
                                       ),
                                       if (showExpanded) ...[
@@ -168,13 +160,10 @@ class ModernNavigationRail extends StatelessWidget {
                                                   ? FontWeight.w600
                                                   : FontWeight.w500,
                                               color: isSelected
-                                                  ? (isDark
-                                                        ? PremiumColors.darkText
-                                                        : PremiumColors
-                                                              .brandRed)
-                                                  : PremiumColors.textPrimary(
-                                                      isDark,
-                                                    ),
+                                                  ? (colors.isDark
+                                                        ? colors.textPrimary
+                                                        : colors.accent)
+                                                  : colors.textPrimary,
                                             ),
                                           ),
                                         ),
@@ -186,12 +175,8 @@ class ModernNavigationRail extends StatelessWidget {
                                             ),
                                             decoration: BoxDecoration(
                                               color: isSelected
-                                                  ? PremiumColors.brandRed
-                                                        .withValues(alpha: 0.14)
-                                                  : PremiumColors
-                                                        .surfaceSecondary(
-                                                          isDark,
-                                                        ),
+                                                  ? colors.accentSoft
+                                                  : colors.surfaceSecondary,
                                               borderRadius:
                                                   BorderRadius.circular(
                                                     PremiumSpacing.radiusXs,
@@ -205,13 +190,8 @@ class ModernNavigationRail extends StatelessWidget {
                                                 fontFeatures:
                                                     PremiumTypography.tabular,
                                                 color: isSelected
-                                                    ? (isDark
-                                                          ? PremiumColors
-                                                                .brandRedDarkMode
-                                                          : PremiumColors
-                                                                .brandRed)
-                                                    : PremiumColors
-                                                          .textTertiary(isDark),
+                                                    ? colors.accent
+                                                    : colors.textTertiary,
                                               ),
                                             ),
                                           ),
@@ -229,7 +209,7 @@ class ModernNavigationRail extends StatelessWidget {
                 ),
               ),
               if (footer != null || onToggleExpanded != null) ...[
-                Divider(color: dividerColor, height: 1),
+                Divider(color: colors.divider, height: 1),
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
@@ -253,7 +233,7 @@ class ModernNavigationRail extends StatelessWidget {
                                   ? Icons.chevron_left_rounded
                                   : Icons.chevron_right_rounded,
                               size: 18,
-                              color: PremiumColors.textSecondary(isDark),
+                              color: colors.textSecondary,
                             ),
                             tooltip: isExpanded
                                 ? 'Collapse sidebar'
@@ -287,8 +267,7 @@ class ModernBottomNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final dividerColor = PremiumColors.divider(isDark);
+    final colors = context.appColors;
     final displayItems = items.length > 5 ? items.take(5).toList() : items;
 
     return ClipRect(
@@ -296,8 +275,8 @@ class ModernBottomNavigation extends StatelessWidget {
         filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
         child: Container(
           decoration: BoxDecoration(
-            color: PremiumColors.chrome(isDark).withValues(alpha: 0.88),
-            border: Border(top: BorderSide(color: dividerColor, width: 1)),
+            color: colors.chrome.withValues(alpha: 0.88),
+            border: Border(top: BorderSide(color: colors.divider, width: 1)),
           ),
           child: SafeArea(
             top: false,
@@ -307,9 +286,6 @@ class ModernBottomNavigation extends StatelessWidget {
                 children: List.generate(displayItems.length, (index) {
                   final isSelected = selectedIndex == index;
                   final item = displayItems[index];
-                  final activeColor = isDark
-                      ? PremiumColors.brandRedDarkMode
-                      : PremiumColors.brandRed;
 
                   return Expanded(
                     child: Material(
@@ -329,17 +305,15 @@ class ModernBottomNavigation extends StatelessWidget {
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(14),
                                 color: isSelected
-                                    ? PremiumColors.brandRed.withValues(
-                                        alpha: isDark ? 0.20 : 0.10,
-                                      )
+                                    ? colors.accentSoft
                                     : Colors.transparent,
                               ),
                               child: Icon(
                                 item.icon,
                                 size: 21,
                                 color: isSelected
-                                    ? activeColor
-                                    : PremiumColors.textTertiary(isDark),
+                                    ? colors.accent
+                                    : colors.textTertiary,
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -353,8 +327,8 @@ class ModernBottomNavigation extends StatelessWidget {
                                     ? FontWeight.w600
                                     : FontWeight.w500,
                                 color: isSelected
-                                    ? activeColor
-                                    : PremiumColors.textTertiary(isDark),
+                                    ? colors.accent
+                                    : colors.textTertiary,
                               ),
                             ),
                           ],

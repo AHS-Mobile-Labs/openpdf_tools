@@ -48,10 +48,9 @@ class _AllToolsScreenState extends State<AllToolsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.appColors;
     final width = MediaQuery.of(context).size.width;
     final isMobile = width < 600;
-    final dividerColor = PremiumColors.divider(isDark);
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
 
     int columns = 3;
@@ -79,7 +78,7 @@ class _AllToolsScreenState extends State<AllToolsScreen> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: PremiumColors.bg(isDark),
+      backgroundColor: colors.bg,
       appBar: Navigator.canPop(context)
           ? AppBar(title: const Text('All Tools'))
           : null,
@@ -106,24 +105,24 @@ class _AllToolsScreenState extends State<AllToolsScreen> {
                     style: (isMobile
                             ? PremiumTypography.displaySmall
                             : PremiumTypography.displayMedium)
-                        .copyWith(color: PremiumColors.textPrimary(isDark)),
+                        .copyWith(color: colors.textPrimary),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'View, edit, convert, sign, and repair PDF documents locally',
                     style: PremiumTypography.bodyMedium.copyWith(
-                      color: PremiumColors.textSecondary(isDark),
+                      color: colors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 16),
                   Container(
                     height: 42,
                     decoration: BoxDecoration(
-                      color: PremiumColors.surface(isDark),
+                      color: colors.surface,
                       borderRadius: BorderRadius.circular(
                         PremiumSpacing.radiusMd,
                       ),
-                      border: Border.all(color: dividerColor),
+                      border: Border.all(color: colors.divider),
                     ),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Row(
@@ -131,7 +130,7 @@ class _AllToolsScreenState extends State<AllToolsScreen> {
                         Icon(
                           Icons.search_rounded,
                           size: 18,
-                          color: PremiumColors.textTertiary(isDark),
+                          color: colors.textTertiary,
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -139,12 +138,12 @@ class _AllToolsScreenState extends State<AllToolsScreen> {
                             controller: _searchController,
                             style: TextStyle(
                               fontSize: 14,
-                              color: PremiumColors.textPrimary(isDark),
+                              color: colors.textPrimary,
                             ),
                             decoration: InputDecoration(
                               hintText: 'Search tools',
                               hintStyle: TextStyle(
-                                color: PremiumColors.textTertiary(isDark),
+                                color: colors.textTertiary,
                               ),
                               border: InputBorder.none,
                               enabledBorder: InputBorder.none,
@@ -164,7 +163,7 @@ class _AllToolsScreenState extends State<AllToolsScreen> {
                             icon: Icon(
                               Icons.close_rounded,
                               size: 17,
-                              color: PremiumColors.textTertiary(isDark),
+                              color: colors.textTertiary,
                             ),
                             onPressed: () => _searchController.clear(),
                           ),
@@ -185,14 +184,14 @@ class _AllToolsScreenState extends State<AllToolsScreen> {
                             onSelected: (_) {
                               setState(() => _selectedCategory = cat);
                             },
-                            backgroundColor: PremiumColors.surface(isDark),
-                            selectedColor: PremiumColors.brandRed,
+                            backgroundColor: colors.surface,
+                            selectedColor: colors.primary,
                             labelStyle: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w500,
                               color: isSelected
-                                  ? Colors.white
-                                  : PremiumColors.textPrimary(isDark),
+                                  ? colors.onPrimary
+                                  : colors.textPrimary,
                             ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(
@@ -201,7 +200,7 @@ class _AllToolsScreenState extends State<AllToolsScreen> {
                               side: BorderSide(
                                 color: isSelected
                                     ? Colors.transparent
-                                    : dividerColor,
+                                    : colors.divider,
                               ),
                             ),
                             showCheckmark: false,
@@ -224,20 +223,20 @@ class _AllToolsScreenState extends State<AllToolsScreen> {
                             Icon(
                               Icons.search_off_rounded,
                               size: 40,
-                              color: PremiumColors.textTertiary(isDark),
+                              color: colors.textTertiary,
                             ),
                             const SizedBox(height: 12),
                             Text(
                               'No tools match "${_searchController.text}"',
                               style: PremiumTypography.headlineSmall.copyWith(
-                                color: PremiumColors.textPrimary(isDark),
+                                color: colors.textPrimary,
                               ),
                             ),
                             const SizedBox(height: 4),
                             Text(
                               'Try another keyword or clear the category filter',
                               style: PremiumTypography.bodySmall.copyWith(
-                                color: PremiumColors.textSecondary(isDark),
+                                color: colors.textSecondary,
                               ),
                             ),
                           ],

@@ -202,9 +202,7 @@ class AppBrandLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveDark =
-        isDark ?? Theme.of(context).brightness == Brightness.dark;
-    final dividerColor = PremiumColors.divider(effectiveDark);
+    final colors = context.appColors;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -214,9 +212,9 @@ class AppBrandLogo extends StatelessWidget {
           width: size,
           height: size,
           decoration: BoxDecoration(
-            color: PremiumColors.surface(effectiveDark),
+            color: colors.surface,
             borderRadius: BorderRadius.circular(size * 0.25),
-            border: Border.all(color: dividerColor, width: 1),
+            border: Border.all(color: colors.divider, width: 1),
           ),
           padding: EdgeInsets.all(size * 0.14),
           child: Image.asset(
@@ -224,7 +222,7 @@ class AppBrandLogo extends StatelessWidget {
             fit: BoxFit.contain,
             errorBuilder: (context, error, stackTrace) => Icon(
               Icons.picture_as_pdf_rounded,
-              color: PremiumColors.brandRed,
+              color: colors.primary,
               size: size * 0.56,
             ),
           ),
@@ -240,7 +238,7 @@ class AppBrandLogo extends StatelessWidget {
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                   letterSpacing: -0.3,
-                  color: PremiumColors.textPrimary(effectiveDark),
+                  color: colors.textPrimary,
                 ),
               ),
               Text(
@@ -249,9 +247,7 @@ class AppBrandLogo extends StatelessWidget {
                   fontSize: 16,
                   fontWeight: FontWeight.w400,
                   letterSpacing: -0.2,
-                  color: effectiveDark
-                      ? PremiumColors.brandRedDarkMode
-                      : PremiumColors.brandRed,
+                  color: colors.accent,
                 ),
               ),
             ],
@@ -281,8 +277,7 @@ class _HeroDropZoneState extends State<HeroDropZone> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final dividerColor = PremiumColors.divider(isDark);
+    final colors = context.appColors;
 
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
@@ -293,19 +288,15 @@ class _HeroDropZoneState extends State<HeroDropZone> {
         width: double.infinity,
         padding: EdgeInsets.all(widget.isCompact ? 16 : 24),
         decoration: BoxDecoration(
-          color: _isHovered
-              ? (isDark
-                  ? const Color(0xFF222225)
-                  : const Color(0xFFFCFCFD))
-              : PremiumColors.surface(isDark),
+          color: _isHovered ? colors.surfaceHover : colors.surface,
           borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
           border: Border.all(
             color: _isHovered
-                ? PremiumColors.brandRed.withValues(alpha: 0.55)
-                : dividerColor,
+                ? colors.primary.withValues(alpha: 0.55)
+                : colors.divider,
             width: 1,
           ),
-          boxShadow: PremiumShadows.subtleCard(isDark),
+          boxShadow: PremiumShadows.subtleCard(colors.isDark),
         ),
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -322,9 +313,7 @@ class _HeroDropZoneState extends State<HeroDropZone> {
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: PremiumColors.brandRed.withValues(
-                          alpha: isDark ? 0.16 : 0.08,
-                        ),
+                        color: colors.accentSoft,
                         borderRadius: BorderRadius.circular(
                           PremiumSpacing.radiusMd,
                         ),
@@ -333,9 +322,7 @@ class _HeroDropZoneState extends State<HeroDropZone> {
                         child: Icon(
                           Icons.description_outlined,
                           size: 22,
-                          color: isDark
-                              ? PremiumColors.brandRedDarkMode
-                              : PremiumColors.brandRed,
+                          color: colors.accent,
                         ),
                       ),
                     ),
@@ -347,14 +334,14 @@ class _HeroDropZoneState extends State<HeroDropZone> {
                           Text(
                             'Open a PDF Document',
                             style: PremiumTypography.headlineMedium.copyWith(
-                              color: PremiumColors.textPrimary(isDark),
+                              color: colors.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             'Select a local PDF to view, edit, sign, or compress',
                             style: PremiumTypography.bodySmall.copyWith(
-                              color: PremiumColors.textSecondary(isDark),
+                              color: colors.textSecondary,
                             ),
                           ),
                         ],
@@ -362,16 +349,19 @@ class _HeroDropZoneState extends State<HeroDropZone> {
                     ),
                     if (!stackAction) ...[
                       const SizedBox(width: 16),
-                      _buildSelectButton(),
+                      _buildSelectButton(colors),
                     ],
                   ],
                 ),
                 if (stackAction) ...[
                   const SizedBox(height: 16),
-                  SizedBox(width: double.infinity, child: _buildSelectButton()),
+                  SizedBox(
+                    width: double.infinity,
+                    child: _buildSelectButton(colors),
+                  ),
                 ],
                 const SizedBox(height: 16),
-                Divider(height: 1, color: dividerColor),
+                Divider(height: 1, color: colors.divider),
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 16,
@@ -380,18 +370,18 @@ class _HeroDropZoneState extends State<HeroDropZone> {
                     _buildMetaItem(
                       icon: Icons.lock_outline_rounded,
                       label: '100% Offline & Private',
-                      isDark: isDark,
+                      colors: colors,
                     ),
                     _buildMetaItem(
                       icon: Icons.cloud_off_rounded,
                       label: 'Zero Cloud Upload',
-                      isDark: isDark,
+                      colors: colors,
                     ),
                     if (!widget.isCompact)
                       _buildMetaItem(
                         icon: Icons.verified_user_outlined,
                         label: 'Local Processing',
-                        isDark: isDark,
+                        colors: colors,
                       ),
                   ],
                 ),
@@ -403,12 +393,12 @@ class _HeroDropZoneState extends State<HeroDropZone> {
     );
   }
 
-  Widget _buildSelectButton() {
+  Widget _buildSelectButton(AppColorTheme colors) {
     return ElevatedButton.icon(
       onPressed: widget.onFileSelected,
       style: ElevatedButton.styleFrom(
-        backgroundColor: PremiumColors.brandRed,
-        foregroundColor: Colors.white,
+        backgroundColor: colors.primary,
+        foregroundColor: colors.onPrimary,
         elevation: 0,
         minimumSize: const Size(0, 40),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -427,9 +417,9 @@ class _HeroDropZoneState extends State<HeroDropZone> {
   Widget _buildMetaItem({
     required IconData icon,
     required String label,
-    required bool isDark,
+    required AppColorTheme colors,
   }) {
-    final mutedColor = PremiumColors.textTertiary(isDark);
+    final mutedColor = colors.textTertiary;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -473,11 +463,7 @@ class _ToolCardState extends State<ToolCard> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final dividerColor = PremiumColors.divider(isDark);
-    final accentColor = isDark
-        ? PremiumColors.brandRedDarkMode
-        : PremiumColors.brandRed;
+    final colors = context.appColors;
 
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
@@ -492,19 +478,15 @@ class _ToolCardState extends State<ToolCard> {
             curve: PremiumMotion.curve,
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: _isHovered
-                  ? (isDark
-                      ? const Color(0xFF232326)
-                      : const Color(0xFFFAFAFC))
-                  : PremiumColors.surface(isDark),
+              color: _isHovered ? colors.surfaceHover : colors.surface,
               borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
               border: Border.all(
                 color: _isHovered
-                    ? accentColor.withValues(alpha: 0.45)
-                    : dividerColor,
+                    ? colors.accent.withValues(alpha: 0.45)
+                    : colors.divider,
                 width: 1,
               ),
-              boxShadow: PremiumShadows.subtleCard(isDark),
+              boxShadow: PremiumShadows.subtleCard(colors.isDark),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -517,10 +499,8 @@ class _ToolCardState extends State<ToolCard> {
                       height: 34,
                       decoration: BoxDecoration(
                         color: _isHovered
-                            ? PremiumColors.brandRed.withValues(
-                                alpha: isDark ? 0.18 : 0.10,
-                              )
-                            : PremiumColors.surfaceSecondary(isDark),
+                            ? colors.accentSoft
+                            : colors.surfaceSecondary,
                         borderRadius: BorderRadius.circular(
                           PremiumSpacing.radiusSm,
                         ),
@@ -529,8 +509,8 @@ class _ToolCardState extends State<ToolCard> {
                         widget.tool.icon,
                         size: 18,
                         color: _isHovered
-                            ? accentColor
-                            : PremiumColors.textSecondary(isDark),
+                            ? colors.accent
+                            : colors.textSecondary,
                       ),
                     ),
                     if (widget.tool.badge != null) ...[
@@ -544,7 +524,7 @@ class _ToolCardState extends State<ToolCard> {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: PremiumColors.surfaceSecondary(isDark),
+                              color: colors.surfaceSecondary,
                               borderRadius: BorderRadius.circular(
                                 PremiumSpacing.radiusXs,
                               ),
@@ -557,7 +537,7 @@ class _ToolCardState extends State<ToolCard> {
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w500,
                                 fontFeatures: PremiumTypography.tabular,
-                                color: PremiumColors.textTertiary(isDark),
+                                color: colors.textTertiary,
                               ),
                             ),
                           ),
@@ -575,7 +555,7 @@ class _ToolCardState extends State<ToolCard> {
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     letterSpacing: -0.1,
-                    color: PremiumColors.textPrimary(isDark),
+                    color: colors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -587,7 +567,7 @@ class _ToolCardState extends State<ToolCard> {
                     style: TextStyle(
                       fontSize: 12,
                       height: 1.35,
-                      color: PremiumColors.textSecondary(isDark),
+                      color: colors.textSecondary,
                     ),
                   ),
                 ),
@@ -599,18 +579,14 @@ class _ToolCardState extends State<ToolCard> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                        color: _isHovered
-                            ? accentColor
-                            : PremiumColors.textTertiary(isDark),
+                        color: _isHovered ? colors.accent : colors.textTertiary,
                       ),
                     ),
                     const SizedBox(width: 4),
                     Icon(
                       Icons.arrow_forward_rounded,
                       size: 13,
-                      color: _isHovered
-                          ? accentColor
-                          : PremiumColors.textTertiary(isDark),
+                      color: _isHovered ? colors.accent : colors.textTertiary,
                     ),
                   ],
                 ),
@@ -695,8 +671,7 @@ class _RecentFilesSectionState extends State<RecentFilesSection> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final dividerColor = PremiumColors.divider(isDark);
+    final colors = context.appColors;
 
     return FutureBuilder<List<HistoryItem>>(
       future: _historyFuture,
@@ -707,10 +682,10 @@ class _RecentFilesSectionState extends State<RecentFilesSection> {
         return Container(
           width: double.infinity,
           decoration: BoxDecoration(
-            color: PremiumColors.surface(isDark),
+            color: colors.surface,
             borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
-            border: Border.all(color: dividerColor),
-            boxShadow: PremiumShadows.subtleCard(isDark),
+            border: Border.all(color: colors.divider),
+            boxShadow: PremiumShadows.subtleCard(colors.isDark),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -725,7 +700,7 @@ class _RecentFilesSectionState extends State<RecentFilesSection> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: PremiumTypography.headlineSmall.copyWith(
-                          color: PremiumColors.textPrimary(isDark),
+                          color: colors.textPrimary,
                         ),
                       ),
                     ),
@@ -744,18 +719,14 @@ class _RecentFilesSectionState extends State<RecentFilesSection> {
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w500,
-                              color: isDark
-                                  ? PremiumColors.brandRedDarkMode
-                                  : PremiumColors.brandRed,
+                              color: colors.accent,
                             ),
                           ),
                           const SizedBox(width: 2),
                           Icon(
                             Icons.chevron_right_rounded,
                             size: 16,
-                            color: isDark
-                                ? PremiumColors.brandRedDarkMode
-                                : PremiumColors.brandRed,
+                            color: colors.accent,
                           ),
                         ],
                       ),
@@ -763,7 +734,7 @@ class _RecentFilesSectionState extends State<RecentFilesSection> {
                   ],
                 ),
               ),
-              Divider(height: 1, color: dividerColor),
+              Divider(height: 1, color: colors.divider),
               if (displayItems.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(
@@ -776,20 +747,20 @@ class _RecentFilesSectionState extends State<RecentFilesSection> {
                         Icon(
                           Icons.folder_open_outlined,
                           size: 32,
-                          color: PremiumColors.textTertiary(isDark),
+                          color: colors.textTertiary,
                         ),
                         const SizedBox(height: 8),
                         Text(
                           'No recent documents',
                           style: PremiumTypography.labelLarge.copyWith(
-                            color: PremiumColors.textSecondary(isDark),
+                            color: colors.textSecondary,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           'Opened PDFs appear here for quick access',
                           style: PremiumTypography.bodySmall.copyWith(
-                            color: PremiumColors.textTertiary(isDark),
+                            color: colors.textTertiary,
                           ),
                         ),
                       ],
@@ -804,7 +775,7 @@ class _RecentFilesSectionState extends State<RecentFilesSection> {
                   separatorBuilder: (context, index) => Divider(
                     height: 1,
                     indent: 60,
-                    color: dividerColor,
+                    color: colors.divider,
                   ),
                   itemBuilder: (context, index) {
                     final item = displayItems[index];
@@ -831,9 +802,7 @@ class _RecentFilesSectionState extends State<RecentFilesSection> {
                                 width: 32,
                                 height: 32,
                                 decoration: BoxDecoration(
-                                  color: PremiumColors.brandRed.withValues(
-                                    alpha: isDark ? 0.18 : 0.09,
-                                  ),
+                                  color: colors.accentSoft,
                                   borderRadius: BorderRadius.circular(
                                     PremiumSpacing.radiusSm,
                                   ),
@@ -841,9 +810,7 @@ class _RecentFilesSectionState extends State<RecentFilesSection> {
                                 child: Icon(
                                   Icons.picture_as_pdf_rounded,
                                   size: 17,
-                                  color: isDark
-                                      ? PremiumColors.brandRedDarkMode
-                                      : PremiumColors.brandRed,
+                                  color: colors.accent,
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -858,8 +825,7 @@ class _RecentFilesSectionState extends State<RecentFilesSection> {
                                       style: TextStyle(
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.w500,
-                                        color:
-                                            PremiumColors.textPrimary(isDark),
+                                        color: colors.textPrimary,
                                       ),
                                     ),
                                     const SizedBox(height: 2),
@@ -871,8 +837,7 @@ class _RecentFilesSectionState extends State<RecentFilesSection> {
                                         fontSize: 12,
                                         fontFeatures:
                                             PremiumTypography.tabular,
-                                        color:
-                                            PremiumColors.textTertiary(isDark),
+                                        color: colors.textTertiary,
                                       ),
                                     ),
                                   ],
@@ -885,8 +850,8 @@ class _RecentFilesSectionState extends State<RecentFilesSection> {
                                       : Icons.star_outline_rounded,
                                   size: 19,
                                   color: isFav
-                                      ? PremiumColors.semanticWarning(isDark)
-                                      : PremiumColors.textTertiary(isDark),
+                                      ? colors.warning
+                                      : colors.textTertiary,
                                 ),
                                 tooltip: isFav
                                     ? 'Remove from favorites'
@@ -897,7 +862,7 @@ class _RecentFilesSectionState extends State<RecentFilesSection> {
                                 icon: Icon(
                                   Icons.close_rounded,
                                   size: 16,
-                                  color: PremiumColors.textTertiary(isDark),
+                                  color: colors.textTertiary,
                                 ),
                                 tooltip: 'Remove from recent',
                                 onPressed: () => _removeItem(item.filePath),
@@ -962,14 +927,13 @@ class _ToolSearchDialogState extends State<ToolSearchDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final dividerColor = PremiumColors.divider(isDark);
+    final colors = context.appColors;
 
     return Dialog(
-      backgroundColor: PremiumColors.surface(isDark),
+      backgroundColor: colors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(PremiumSpacing.radiusXl),
-        side: BorderSide(color: dividerColor),
+        side: BorderSide(color: colors.divider),
       ),
       elevation: 0,
       child: ConstrainedBox(
@@ -982,7 +946,7 @@ class _ToolSearchDialogState extends State<ToolSearchDialog> {
                 children: [
                   Icon(
                     Icons.search_rounded,
-                    color: PremiumColors.textTertiary(isDark),
+                    color: colors.textTertiary,
                     size: 20,
                   ),
                   const SizedBox(width: 12),
@@ -992,10 +956,11 @@ class _ToolSearchDialogState extends State<ToolSearchDialog> {
                       autofocus: true,
                       style: TextStyle(
                         fontSize: 15,
-                        color: PremiumColors.textPrimary(isDark),
+                        color: colors.textPrimary,
                       ),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         hintText: 'Search tools',
+                        hintStyle: TextStyle(color: colors.textTertiary),
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
@@ -1006,7 +971,11 @@ class _ToolSearchDialogState extends State<ToolSearchDialog> {
                   ),
                   if (_searchController.text.isNotEmpty)
                     IconButton(
-                      icon: const Icon(Icons.close_rounded, size: 18),
+                      icon: Icon(
+                        Icons.close_rounded,
+                        size: 18,
+                        color: colors.textTertiary,
+                      ),
                       onPressed: () => _searchController.clear(),
                     ),
                   Container(
@@ -1015,9 +984,9 @@ class _ToolSearchDialogState extends State<ToolSearchDialog> {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: PremiumColors.surfaceSecondary(isDark),
+                      color: colors.surfaceSecondary,
                       borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: dividerColor),
+                      border: Border.all(color: colors.divider),
                     ),
                     child: Text(
                       'ESC',
@@ -1025,21 +994,21 @@ class _ToolSearchDialogState extends State<ToolSearchDialog> {
                         fontSize: 10.5,
                         fontWeight: FontWeight.w500,
                         fontFeatures: PremiumTypography.tabular,
-                        color: PremiumColors.textTertiary(isDark),
+                        color: colors.textTertiary,
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-            Divider(height: 1, color: dividerColor),
+            Divider(height: 1, color: colors.divider),
             Expanded(
               child: _filteredTools.isEmpty
                   ? Center(
                       child: Text(
                         'No tools match "${_searchController.text}"',
                         style: PremiumTypography.bodyMedium.copyWith(
-                          color: PremiumColors.textSecondary(isDark),
+                          color: colors.textSecondary,
                         ),
                       ),
                     )
@@ -1049,7 +1018,7 @@ class _ToolSearchDialogState extends State<ToolSearchDialog> {
                       separatorBuilder: (_, _) => Divider(
                         height: 1,
                         indent: 62,
-                        color: dividerColor,
+                        color: colors.divider,
                       ),
                       itemBuilder: (context, index) {
                         final tool = _filteredTools[index];
@@ -1063,7 +1032,7 @@ class _ToolSearchDialogState extends State<ToolSearchDialog> {
                             width: 34,
                             height: 34,
                             decoration: BoxDecoration(
-                              color: PremiumColors.surfaceSecondary(isDark),
+                              color: colors.surfaceSecondary,
                               borderRadius: BorderRadius.circular(
                                 PremiumSpacing.radiusSm,
                               ),
@@ -1071,7 +1040,7 @@ class _ToolSearchDialogState extends State<ToolSearchDialog> {
                             child: Icon(
                               tool.icon,
                               size: 18,
-                              color: PremiumColors.textPrimary(isDark),
+                              color: colors.textPrimary,
                             ),
                           ),
                           title: Text(
@@ -1079,7 +1048,7 @@ class _ToolSearchDialogState extends State<ToolSearchDialog> {
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
-                              color: PremiumColors.textPrimary(isDark),
+                              color: colors.textPrimary,
                             ),
                           ),
                           subtitle: Text(
@@ -1088,14 +1057,14 @@ class _ToolSearchDialogState extends State<ToolSearchDialog> {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 12,
-                              color: PremiumColors.textSecondary(isDark),
+                              color: colors.textSecondary,
                             ),
                           ),
                           trailing: Text(
                             tool.category.label,
                             style: TextStyle(
                               fontSize: 11.5,
-                              color: PremiumColors.textTertiary(isDark),
+                              color: colors.textTertiary,
                             ),
                           ),
                           onTap: () {

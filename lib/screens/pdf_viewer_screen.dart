@@ -45,6 +45,7 @@ class _SheetHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     return Align(
       alignment: Alignment.centerLeft,
       child: Column(
@@ -53,16 +54,14 @@ class _SheetHeader extends StatelessWidget {
           Text(
             title,
             style: PremiumTypography.headlineMedium.copyWith(
-              color: isDark ? PremiumColors.darkText : PremiumColors.lightText,
+              color: colors.textPrimary,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             subtitle,
             style: PremiumTypography.bodySmall.copyWith(
-              color: isDark
-                  ? PremiumColors.darkTextSecondary
-                  : PremiumColors.lightTextSecondary,
+              color: colors.textSecondary,
             ),
           ),
         ],
@@ -87,17 +86,17 @@ class _ViewModeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.appColors;
     return _ActionTileBase(
       icon: icon,
       title: title,
       subtitle: subtitle,
       trailing: selected
-          ? const Icon(Icons.check_circle, color: PremiumColors.luxuryRed)
+          ? Icon(Icons.check_circle, color: colors.accent)
           : null,
       selected: selected,
       onTap: onTap,
-      isDark: isDark,
+      isDark: colors.isDark,
     );
   }
 }
@@ -149,10 +148,7 @@ class _ActionTileBase extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textColor = isDark ? PremiumColors.darkText : PremiumColors.lightText;
-    final mutedColor = isDark
-        ? PremiumColors.darkTextSecondary
-        : PremiumColors.lightTextSecondary;
+    final colors = context.appColors;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: InkWell(
@@ -161,18 +157,12 @@ class _ActionTileBase extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: selected
-                ? PremiumColors.luxuryRed.withValues(alpha: 0.10)
-                : (isDark
-                      ? PremiumColors.darkSurfaceSecondary
-                      : PremiumColors.lightSurfaceSecondary),
+            color: selected ? colors.accentSoft : colors.surfaceSecondary,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: selected
-                  ? PremiumColors.luxuryRed.withValues(alpha: 0.32)
-                  : (isDark
-                        ? PremiumColors.darkDivider
-                        : PremiumColors.lightDivider),
+                  ? colors.accent.withValues(alpha: 0.35)
+                  : colors.divider,
             ),
           ),
           child: Row(
@@ -181,10 +171,10 @@ class _ActionTileBase extends StatelessWidget {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: PremiumColors.luxuryRed.withValues(alpha: 0.12),
+                  color: colors.accentSoft,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: PremiumColors.luxuryRed, size: 21),
+                child: Icon(icon, color: colors.accent, size: 21),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -194,14 +184,14 @@ class _ActionTileBase extends StatelessWidget {
                     Text(
                       title,
                       style: PremiumTypography.labelLarge.copyWith(
-                        color: textColor,
+                        color: colors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       subtitle,
                       style: PremiumTypography.bodySmall.copyWith(
-                        color: mutedColor,
+                        color: colors.textSecondary,
                       ),
                     ),
                   ],
@@ -230,6 +220,7 @@ class _ReaderStatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: isCompact ? 7 : 9,
@@ -237,8 +228,8 @@ class _ReaderStatusChip extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: isDark
-            ? Colors.white.withValues(alpha: 0.10)
-            : PremiumColors.lightSurfaceSecondary,
+            ? AppPaletteTokens.floatingToolbarChip
+            : colors.surfaceSecondary,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -246,7 +237,9 @@ class _ReaderStatusChip extends StatelessWidget {
         children: [
           Icon(
             icon,
-            color: isDark ? Colors.white70 : PremiumColors.lightTextSecondary,
+            color: isDark
+                ? AppPaletteTokens.floatingToolbarTextMuted
+                : colors.textSecondary,
             size: isCompact ? 13 : 15,
           ),
           SizedBox(width: isCompact ? 4 : 5),
@@ -258,8 +251,8 @@ class _ReaderStatusChip extends StatelessWidget {
                         : PremiumTypography.labelSmall)
                     .copyWith(
                       color: isDark
-                          ? PremiumColors.darkText
-                          : PremiumColors.lightText,
+                          ? AppPaletteTokens.floatingToolbarText
+                          : colors.textPrimary,
                     ),
           ),
         ],
@@ -287,7 +280,7 @@ class _ReaderToolButton extends StatelessWidget {
       child: TextButton(
         onPressed: onPressed,
         style: TextButton.styleFrom(
-          foregroundColor: Colors.white,
+          foregroundColor: AppPaletteTokens.floatingToolbarText,
           minimumSize: Size(isMobile ? 48 : 54, isMobile ? 40 : 46),
           padding: EdgeInsets.symmetric(
             horizontal: isMobile ? 6 : 10,
@@ -300,7 +293,11 @@ class _ReaderToolButton extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: isMobile ? 18 : 20, color: Colors.white),
+            Icon(
+              icon,
+              size: isMobile ? 18 : 20,
+              color: AppPaletteTokens.floatingToolbarText,
+            ),
             const SizedBox(height: 2),
             Text(
               label,
@@ -310,7 +307,9 @@ class _ReaderToolButton extends StatelessWidget {
                   (isMobile
                           ? PremiumTypography.labelSmall.copyWith(fontSize: 10)
                           : PremiumTypography.labelSmall)
-                      .copyWith(color: Colors.white70),
+                      .copyWith(
+                        color: AppPaletteTokens.floatingToolbarTextMuted,
+                      ),
             ),
           ],
         ),
@@ -334,7 +333,7 @@ class _ZoomReadout extends StatelessWidget {
         vertical: isMobile ? 6 : 8,
       ),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.12),
+        color: AppPaletteTokens.floatingToolbarChip,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
@@ -343,7 +342,7 @@ class _ZoomReadout extends StatelessWidget {
             (isMobile
                     ? PremiumTypography.labelSmall.copyWith(fontSize: 11)
                     : PremiumTypography.labelSmall)
-                .copyWith(color: Colors.white),
+                .copyWith(color: AppPaletteTokens.floatingToolbarText),
       ),
     );
     if (onTap == null) {
@@ -370,7 +369,7 @@ class _ToolbarDivider extends StatelessWidget {
       width: 1,
       height: isMobile ? 26 : 34,
       margin: EdgeInsets.symmetric(horizontal: isMobile ? 4 : 6),
-      color: Colors.white.withValues(alpha: 0.14),
+      color: AppPaletteTokens.floatingToolbarBorder,
     );
   }
 }
@@ -382,29 +381,23 @@ class _ViewerFeatureTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.appColors;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: isDark
-            ? PremiumColors.darkSurfacePrimary
-            : PremiumColors.lightSurfaceSecondary,
+        color: colors.surfaceSecondary,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: isDark
-              ? PremiumColors.darkDivider
-              : PremiumColors.lightDivider,
-        ),
+        border: Border.all(color: colors.divider),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: PremiumColors.luxuryRed),
+          Icon(icon, size: 16, color: colors.accent),
           const SizedBox(width: 6),
           Text(
             label,
             style: PremiumTypography.labelSmall.copyWith(
-              color: isDark ? PremiumColors.darkText : PremiumColors.lightText,
+              color: colors.textPrimary,
             ),
           ),
         ],
@@ -771,10 +764,14 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
         final fileName = _webFileName ?? 'document.pdf';
         await WebFileSaver.saveFile(bytes: _pdfBytes!, fileName: fileName);
         if (!mounted) return;
+        final colors = context.appColors;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Downloaded: $fileName'),
-            backgroundColor: Colors.green,
+            content: Text(
+              'Downloaded: $fileName',
+              style: TextStyle(color: colors.onSuccess),
+            ),
+            backgroundColor: colors.success,
           ),
         );
       } catch (e) {
@@ -1054,11 +1051,15 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
         _isPasswordProtected = true;
       });
       if (isInvalid) {
+        final colors = context.appColors;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Incorrect password. Please try again.'),
-            backgroundColor: PremiumColors.brandRed,
-            duration: Duration(seconds: 3),
+          SnackBar(
+            content: Text(
+              'Incorrect password. Please try again.',
+              style: TextStyle(color: colors.onError),
+            ),
+            backgroundColor: colors.error,
+            duration: const Duration(seconds: 3),
           ),
         );
       }
@@ -1192,14 +1193,12 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   }
 
   void _showViewModeMenu() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.appColors;
     final bottomInset = MediaQuery.of(context).padding.bottom;
     showModalBottomSheet(
       context: context,
       showDragHandle: true,
-      backgroundColor: isDark
-          ? PremiumColors.darkSurfacePrimary
-          : PremiumColors.lightSurfacePrimary,
+      backgroundColor: colors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -1212,7 +1211,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
               _SheetHeader(
                 title: 'View Mode',
                 subtitle: 'Choose the page scale that feels best for reading.',
-                isDark: isDark,
+                isDark: colors.isDark,
               ),
               const SizedBox(height: 10),
               _ViewModeTile(
@@ -1257,7 +1256,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
     );
   }
 
-  Widget _buildSheetSectionTitle(String title, bool isDark) {
+  Widget _buildSheetSectionTitle(String title, AppColorTheme colors) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(2, 14, 2, 8),
       child: Align(
@@ -1265,7 +1264,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
         child: Text(
           title,
           style: PremiumTypography.labelLarge.copyWith(
-            color: isDark ? PremiumColors.darkText : PremiumColors.lightText,
+            color: colors.textPrimary,
           ),
         ),
       ),
@@ -1273,27 +1272,17 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   }
 
   Widget _buildAdvancedZoomPanel(
-    bool isDark,
+    AppColorTheme colors,
     StateSetter setSheetState,
     BuildContext sheetContext,
   ) {
-    final textColor = isDark ? PremiumColors.darkText : PremiumColors.lightText;
-    final mutedColor = isDark
-        ? PremiumColors.darkTextSecondary
-        : PremiumColors.lightTextSecondary;
     return Container(
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isDark
-            ? PremiumColors.darkSurfaceSecondary
-            : PremiumColors.lightSurfaceSecondary,
+        color: colors.surfaceSecondary,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isDark
-              ? PremiumColors.darkDivider
-              : PremiumColors.lightDivider,
-        ),
+        border: Border.all(color: colors.divider),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1307,14 +1296,14 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                     Text(
                       'Zoom & Layout',
                       style: PremiumTypography.labelLarge.copyWith(
-                        color: textColor,
+                        color: colors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       '50% to 300%, synced with pinch and fit presets.',
                       style: PremiumTypography.bodySmall.copyWith(
-                        color: mutedColor,
+                        color: colors.textSecondary,
                       ),
                     ),
                   ],
@@ -1334,7 +1323,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                   return Text(
                     '${(currentZoom * 100).round()}%',
                     style: PremiumTypography.labelLarge.copyWith(
-                      color: textColor,
+                      color: colors.textPrimary,
                     ),
                   );
                 },
@@ -1357,7 +1346,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                 min: _minZoom,
                 max: _maxZoom,
                 divisions: 16,
-                activeColor: PremiumColors.luxuryRed,
+                activeColor: colors.primary,
                 onChanged: (value) {
                   _setZoom(value);
                   setSheetState(() {});
@@ -1418,30 +1407,23 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
     );
   }
 
-  Widget _buildAdvancedBrightnessPanel(bool isDark, StateSetter setSheetState) {
-    final textColor = isDark ? PremiumColors.darkText : PremiumColors.lightText;
-    final mutedColor = isDark
-        ? PremiumColors.darkTextSecondary
-        : PremiumColors.lightTextSecondary;
+  Widget _buildAdvancedBrightnessPanel(
+    AppColorTheme colors,
+    StateSetter setSheetState,
+  ) {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isDark
-            ? PremiumColors.darkSurfaceSecondary
-            : PremiumColors.lightSurfaceSecondary,
+        color: colors.surfaceSecondary,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isDark
-              ? PremiumColors.darkDivider
-              : PremiumColors.lightDivider,
-        ),
+        border: Border.all(color: colors.divider),
       ),
       child: Row(
         children: [
           Icon(
             _isNightMode ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
-            color: PremiumColors.luxuryRed,
+            color: colors.accent,
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -1451,7 +1433,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                 Text(
                   'Brightness',
                   style: PremiumTypography.labelLarge.copyWith(
-                    color: textColor,
+                    color: colors.textPrimary,
                   ),
                 ),
                 Slider(
@@ -1459,7 +1441,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                   min: 0.3,
                   max: 1.5,
                   divisions: 24,
-                  activeColor: PremiumColors.luxuryRed,
+                  activeColor: colors.primary,
                   onChanged: (value) {
                     setState(() => _brightness = value);
                     setSheetState(() {});
@@ -1473,7 +1455,9 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
             child: Text(
               '${(_brightness * 100).round()}%',
               textAlign: TextAlign.right,
-              style: PremiumTypography.labelSmall.copyWith(color: mutedColor),
+              style: PremiumTypography.labelSmall.copyWith(
+                color: colors.textSecondary,
+              ),
             ),
           ),
         ],
@@ -1482,16 +1466,14 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   }
 
   void _showAdvancedTools() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.appColors;
     final rootContext = context;
     final bottomInset = MediaQuery.of(context).padding.bottom;
     showModalBottomSheet(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      backgroundColor: isDark
-          ? PremiumColors.darkSurfacePrimary
-          : PremiumColors.lightSurfacePrimary,
+      backgroundColor: colors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -1511,15 +1493,15 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                       title: 'Advanced Tools',
                       subtitle:
                           'Open only when you need search, layout, or document actions.',
-                      isDark: isDark,
+                      isDark: colors.isDark,
                     ),
                     _buildAdvancedZoomPanel(
-                      isDark,
+                      colors,
                       setSheetState,
                       sheetContext,
                     ),
-                    _buildSheetSectionTitle('Reading', isDark),
-                    _buildAdvancedBrightnessPanel(isDark, setSheetState),
+                    _buildSheetSectionTitle('Reading', colors),
+                    _buildAdvancedBrightnessPanel(colors, setSheetState),
                     _ActionSheetTile(
                       icon: Icons.search,
                       title: 'Search PDF',
@@ -1593,7 +1575,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                         setSheetState(() {});
                       },
                     ),
-                    _buildSheetSectionTitle('Document', isDark),
+                    _buildSheetSectionTitle('Document', colors),
                     _ActionSheetTile(
                       icon: _isFavorite ? Icons.star : Icons.star_outline,
                       title: _isFavorite
@@ -1729,7 +1711,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
     }
   }
 
-  Widget _buildPdfContent(bool isDark) {
+  Widget _buildPdfContent(AppColorTheme colors) {
     if (_isLoadingBytes) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -1739,8 +1721,8 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
     }
 
     final surfaceColor = _isNightMode
-        ? const Color(0xFF050505)
-        : (isDark ? PremiumColors.darkBg : const Color(0xFFEFF1F5));
+        ? AppPaletteTokens.nightCanvasBg
+        : colors.readerBg;
 
     final isMobile = MediaQuery.of(context).size.width < 600;
 
@@ -1776,8 +1758,8 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
         onDocumentLoaded: _handleDocumentLoaded,
         onDocumentLoadFailed: _handleDocumentLoadFailed,
         onZoomLevelChanged: _handlePdfZoomLevelChanged,
-        currentSearchTextHighlightColor: Colors.amber,
-        otherSearchTextHighlightColor: Colors.yellowAccent,
+        currentSearchTextHighlightColor: PdfInkColors.searchCurrentMatch,
+        otherSearchTextHighlightColor: PdfInkColors.searchOtherMatch,
       );
     } else {
       viewer = SfPdfViewer.file(
@@ -1810,8 +1792,8 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
         onDocumentLoaded: _handleDocumentLoaded,
         onDocumentLoadFailed: _handleDocumentLoadFailed,
         onZoomLevelChanged: _handlePdfZoomLevelChanged,
-        currentSearchTextHighlightColor: Colors.amber,
-        otherSearchTextHighlightColor: Colors.yellowAccent,
+        currentSearchTextHighlightColor: PdfInkColors.searchCurrentMatch,
+        otherSearchTextHighlightColor: PdfInkColors.searchOtherMatch,
       );
     }
 
@@ -1823,8 +1805,8 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
     );
   }
 
-  Widget _buildTransformedAndFilteredPdfContent(bool isDark) {
-    Widget content = _buildPdfContent(isDark);
+  Widget _buildTransformedAndFilteredPdfContent(AppColorTheme colors) {
+    Widget content = _buildPdfContent(colors);
 
     if (_rotationAngle != 0) {
       content = Transform.rotate(
@@ -1892,13 +1874,13 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   }
 
   Widget _buildViewerWorkspace({
-    required bool isDark,
+    required AppColorTheme colors,
     required String fileName,
     required String fileSize,
   }) {
     final surfaceColor = _isNightMode
-        ? const Color(0xFF050505)
-        : (isDark ? PremiumColors.darkBg : const Color(0xFFEFF1F5));
+        ? AppPaletteTokens.nightCanvasBg
+        : colors.readerBg;
     final isMobile = MediaQuery.of(context).size.width < 600;
 
     return LayoutBuilder(
@@ -1918,14 +1900,14 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                   bottom: _showControls ? (isMobile ? 70.0 : 66.0) : 10.0,
                 ),
                 child: RepaintBoundary(
-                  child: _buildTransformedAndFilteredPdfContent(isDark),
+                  child: _buildTransformedAndFilteredPdfContent(colors),
                 ),
               ),
             ),
             if (_isPasswordProtected && !_isDocumentLoaded)
-              _buildPasswordUnlockCard(isDark)
+              _buildPasswordUnlockCard(colors)
             else if (_viewerError != null)
-              _buildViewerErrorOverlay(),
+              _buildViewerErrorOverlay(colors),
             if (isMobile)
               AnimatedPositioned(
                 duration: const Duration(milliseconds: 200),
@@ -1938,7 +1920,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                   opacity: _showControls ? 1.0 : 0.0,
                   child: RepaintBoundary(
                     child: _buildViewerStatusBar(
-                      isDark: isDark,
+                      colors: colors,
                       fileName: fileName,
                       fileSize: fileSize,
                       isMobile: true,
@@ -1955,7 +1937,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
               child: AnimatedOpacity(
                 duration: const Duration(milliseconds: 200),
                 opacity: _showControls ? 1.0 : 0.0,
-                child: RepaintBoundary(child: _buildReaderControls(isDark)),
+                child: RepaintBoundary(child: _buildReaderControls(colors)),
               ),
             ),
           ],
@@ -1965,18 +1947,19 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   }
 
   Widget _buildViewerStatusBar({
-    required bool isDark,
+    required AppColorTheme colors,
     required String fileName,
     required String fileSize,
     bool isMobile = false,
   }) {
     final pageCount = _pdfViewerController.pageCount;
-    final textColor = isDark || _isNightMode
-        ? PremiumColors.darkText
-        : PremiumColors.lightText;
-    final mutedColor = isDark || _isNightMode
-        ? PremiumColors.darkTextSecondary
-        : PremiumColors.lightTextSecondary;
+    final effectiveDark = colors.isDark || _isNightMode;
+    final textColor = effectiveDark
+        ? AppPaletteTokens.floatingToolbarText
+        : colors.textPrimary;
+    final mutedColor = effectiveDark
+        ? AppPaletteTokens.floatingToolbarTextMuted
+        : colors.textSecondary;
     return GestureDetector(
       onTap: () {},
       child: Container(
@@ -1985,22 +1968,18 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
           vertical: isMobile ? 8 : 12,
         ),
         decoration: BoxDecoration(
-          color: _isNightMode || isDark
-              ? Colors.black.withValues(alpha: 0.78)
-              : Colors.white.withValues(alpha: 0.94),
+          color: effectiveDark
+              ? (_isNightMode
+                    ? AppPaletteTokens.floatingToolbarBgNight
+                    : AppPaletteTokens.floatingToolbarBg)
+              : colors.surface.withValues(alpha: 0.94),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: _isNightMode || isDark
-                ? Colors.white.withValues(alpha: 0.10)
-                : PremiumColors.lightDivider,
+            color: effectiveDark
+                ? AppPaletteTokens.floatingToolbarBorder
+                : colors.divider,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.26 : 0.10),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-          ],
+          boxShadow: PremiumShadows.floating(colors.isDark),
         ),
         child: Row(
           children: [
@@ -2008,12 +1987,12 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
               width: isMobile ? 32 : 38,
               height: isMobile ? 32 : 38,
               decoration: BoxDecoration(
-                color: PremiumColors.luxuryRed.withValues(alpha: 0.14),
+                color: colors.accentSoft,
                 borderRadius: BorderRadius.circular(isMobile ? 10 : 12),
               ),
               child: Icon(
                 Icons.picture_as_pdf,
-                color: PremiumColors.luxuryRed,
+                color: colors.accent,
                 size: isMobile ? 18 : 22,
               ),
             ),
@@ -2057,7 +2036,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                 return _ReaderStatusChip(
                   icon: Icons.description_outlined,
                   label: label,
-                  isDark: isDark || _isNightMode,
+                  isDark: effectiveDark,
                   isCompact: isMobile,
                 );
               },
@@ -2070,7 +2049,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                   return _ReaderStatusChip(
                     icon: Icons.zoom_in,
                     label: '${(zoom * 100).round()}%',
-                    isDark: isDark || _isNightMode,
+                    isDark: effectiveDark,
                   );
                 },
               ),
@@ -2080,7 +2059,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
               _ReaderStatusChip(
                 icon: Icons.search,
                 label: 'Search',
-                isDark: isDark || _isNightMode,
+                isDark: effectiveDark,
                 isCompact: isMobile,
               ),
             ],
@@ -2090,7 +2069,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
     );
   }
 
-  Widget _buildReaderControls(bool isDark) {
+  Widget _buildReaderControls(AppColorTheme colors) {
     final isMobile = MediaQuery.of(context).size.width < 600;
     return GestureDetector(
       onTap: () {},
@@ -2105,30 +2084,26 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
           alignment: Alignment.bottomCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
-            child: _buildReaderToolbar(isDark, isMobile: isMobile),
+            child: _buildReaderToolbar(colors, isMobile: isMobile),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildReaderToolbar(bool isDark, {bool isMobile = false}) {
+  Widget _buildReaderToolbar(AppColorTheme colors, {bool isMobile = false}) {
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: isMobile ? 6 : 8,
         vertical: isMobile ? 6 : 8,
       ),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: _isNightMode ? 0.92 : 0.82),
+        color: _isNightMode
+            ? AppPaletteTokens.floatingToolbarBgNight
+            : AppPaletteTokens.floatingToolbarBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.28),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        border: Border.all(color: AppPaletteTokens.floatingToolbarBorder),
+        boxShadow: PremiumShadows.floating(colors.isDark),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -2169,13 +2144,13 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.14),
+                              color: AppPaletteTokens.floatingToolbarChip,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
                               '$currentPage / $pageCount',
                               style: const TextStyle(
-                                color: Colors.white,
+                                color: AppPaletteTokens.floatingToolbarText,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -2247,6 +2222,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   }
 
   Future<void> _showPasswordPromptDialog() async {
+    final colors = context.appColors;
     final controller = TextEditingController(text: _password ?? '');
     bool obscure = true;
     final entered = await showDialog<String>(
@@ -2262,12 +2238,12 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: PremiumColors.brandRed.withValues(alpha: 0.12),
+                  color: colors.accentSoft,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.lock_rounded,
-                  color: PremiumColors.brandRed,
+                  color: colors.accent,
                   size: 22,
                 ),
               ),
@@ -2282,9 +2258,9 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Enter the password to decrypt this PDF document:',
-                style: TextStyle(fontSize: 13, color: Colors.grey),
+                style: TextStyle(fontSize: 13, color: colors.textSecondary),
               ),
               const SizedBox(height: 16),
               TextField(
@@ -2317,7 +2293,8 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
             ),
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: PremiumColors.brandRed,
+                backgroundColor: colors.primary,
+                foregroundColor: colors.onPrimary,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -2337,10 +2314,10 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
     }
   }
 
-  Widget _buildPasswordUnlockCard(bool isDark) {
+  Widget _buildPasswordUnlockCard(AppColorTheme colors) {
     return Positioned.fill(
       child: Container(
-        color: isDark ? const Color(0xFF141518) : const Color(0xFFF7F8FA),
+        color: colors.bg,
         padding: const EdgeInsets.all(24),
         child: Center(
           child: ConstrainedBox(
@@ -2348,22 +2325,10 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 32),
               decoration: BoxDecoration(
-                color: isDark
-                    ? PremiumColors.darkSurfacePrimary
-                    : PremiumColors.lightSurfacePrimary,
+                color: colors.surface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: isDark
-                      ? PremiumColors.darkDivider
-                      : PremiumColors.lightDivider,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.08),
-                    blurRadius: 20,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
+                border: Border.all(color: colors.divider),
+                boxShadow: PremiumShadows.floating(colors.isDark),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -2372,12 +2337,12 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                     width: 58,
                     height: 58,
                     decoration: BoxDecoration(
-                      color: PremiumColors.brandRed.withValues(alpha: 0.12),
+                      color: colors.accentSoft,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.lock_outline_rounded,
-                      color: PremiumColors.brandRed,
+                      color: colors.accent,
                       size: 28,
                     ),
                   ),
@@ -2386,9 +2351,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                     'Password Protected PDF',
                     textAlign: TextAlign.center,
                     style: PremiumTypography.headlineSmall.copyWith(
-                      color: isDark
-                          ? PremiumColors.darkText
-                          : PremiumColors.lightText,
+                      color: colors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -2396,9 +2359,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                     'This document is encrypted. Enter the password to unlock and read.',
                     textAlign: TextAlign.center,
                     style: PremiumTypography.bodyMedium.copyWith(
-                      color: isDark
-                          ? PremiumColors.darkTextSecondary
-                          : PremiumColors.lightTextSecondary,
+                      color: colors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -2414,8 +2375,8 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                       ElevatedButton.icon(
                         onPressed: _showPasswordPromptDialog,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: PremiumColors.brandRed,
-                          foregroundColor: Colors.white,
+                          backgroundColor: colors.primary,
+                          foregroundColor: colors.onPrimary,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 20,
                             vertical: 12,
@@ -2435,10 +2396,10 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
     );
   }
 
-  Widget _buildViewerErrorOverlay() {
+  Widget _buildViewerErrorOverlay(AppColorTheme colors) {
     return Positioned.fill(
       child: Container(
-        color: Colors.black.withValues(alpha: 0.74),
+        color: colors.scrim,
         padding: const EdgeInsets.all(24),
         child: Center(
           child: ConstrainedBox(
@@ -2446,12 +2407,19 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.error_outline, color: Colors.white, size: 44),
+                Icon(
+                  Icons.error_outline,
+                  color: AppPaletteTokens.floatingToolbarText,
+                  size: 44,
+                ),
                 const SizedBox(height: 16),
                 Text(
                   _viewerError!,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white, fontSize: 15),
+                  style: const TextStyle(
+                    color: AppPaletteTokens.floatingToolbarText,
+                    fontSize: 15,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 OutlinedButton.icon(
@@ -2459,8 +2427,11 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                   icon: const Icon(Icons.folder_open),
                   label: const Text('Open Another PDF'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: const BorderSide(color: Colors.white),
+                    backgroundColor: Colors.transparent,
+                    foregroundColor: AppPaletteTokens.floatingToolbarText,
+                    side: const BorderSide(
+                      color: AppPaletteTokens.floatingToolbarText,
+                    ),
                   ),
                 ),
               ],
@@ -2471,12 +2442,8 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
     );
   }
 
-  Widget _buildViewerEmptyState(bool isDark) {
+  Widget _buildViewerEmptyState(AppColorTheme colors) {
     final isMobile = MediaQuery.of(context).size.width < 600;
-    final textColor = isDark ? PremiumColors.darkText : PremiumColors.lightText;
-    final mutedColor = isDark
-        ? PremiumColors.darkTextSecondary
-        : PremiumColors.lightTextSecondary;
     return SafeArea(
       child: Center(
         child: SingleChildScrollView(
@@ -2486,12 +2453,10 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
             child: Container(
               padding: EdgeInsets.all(isMobile ? 18 : 22),
               decoration: BoxDecoration(
-                color: PremiumColors.surface(isDark),
+                color: colors.surface,
                 borderRadius: BorderRadius.circular(PremiumSpacing.radiusXl),
-                border: Border.all(
-                  color: PremiumColors.divider(isDark),
-                ),
-                boxShadow: PremiumShadows.subtleCard(isDark),
+                border: Border.all(color: colors.divider),
+                boxShadow: PremiumShadows.subtleCard(colors.isDark),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -2500,9 +2465,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                     width: 64,
                     height: 64,
                     decoration: BoxDecoration(
-                      color: PremiumColors.brandRed.withValues(
-                        alpha: isDark ? 0.16 : 0.10,
-                      ),
+                      color: colors.accentSoft,
                       borderRadius: BorderRadius.circular(
                         PremiumSpacing.radiusXl,
                       ),
@@ -2510,9 +2473,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                     child: Icon(
                       Icons.picture_as_pdf_outlined,
                       size: 32,
-                      color: isDark
-                          ? PremiumColors.brandRedDarkMode
-                          : PremiumColors.brandRed,
+                      color: colors.accent,
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -2520,7 +2481,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                     'Open a PDF to read',
                     textAlign: TextAlign.center,
                     style: PremiumTypography.headlineLarge.copyWith(
-                      color: textColor,
+                      color: colors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -2528,7 +2489,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                     'Search text, adjust brightness, rotate pages, jump around, and save or share from one focused reader.',
                     textAlign: TextAlign.center,
                     style: PremiumTypography.bodyMedium.copyWith(
-                      color: mutedColor,
+                      color: colors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 22),
@@ -2589,7 +2550,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.appColors;
     final isCompact = MediaQuery.of(context).size.width < 460;
     final fileName = kIsWeb
         ? (_webFileName ?? 'View PDF')
@@ -2600,29 +2561,25 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
               : '0')
         : _safeFileSizeMb(_pdfFile);
     return Scaffold(
-      backgroundColor: _isNightMode
-          ? const Color(0xFF0A0A0A)
-          : (isDark ? PremiumColors.darkBg : PremiumColors.lightBg),
+      backgroundColor: _isNightMode ? AppPaletteTokens.nightBg : colors.bg,
       appBar: kIsWeb
           ? null
           : AppBar(
               backgroundColor: _isNightMode
-                  ? const Color(0xFF121212)
-                  : (isDark
-                        ? PremiumColors.darkSurfacePrimary
-                        : PremiumColors.lightSurfacePrimary),
-              foregroundColor: isDark
-                  ? PremiumColors.darkText
-                  : PremiumColors.lightText,
+                  ? AppPaletteTokens.nightChrome
+                  : colors.chrome,
+              foregroundColor: _isNightMode
+                  ? AppPaletteTokens.floatingToolbarText
+                  : colors.textPrimary,
               title: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     fileName,
                     style: PremiumTypography.labelLarge.copyWith(
-                      color: isDark
-                          ? PremiumColors.darkText
-                          : PremiumColors.lightText,
+                      color: _isNightMode
+                          ? AppPaletteTokens.floatingToolbarText
+                          : colors.textPrimary,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -2633,9 +2590,9 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                           ? '$fileSize MB - ${_pdfViewerController.pageCount} pages'
                           : '$fileSize MB',
                       style: PremiumTypography.bodySmall.copyWith(
-                        color: isDark
-                            ? PremiumColors.darkTextSecondary
-                            : PremiumColors.lightTextSecondary,
+                        color: _isNightMode
+                            ? AppPaletteTokens.floatingToolbarTextMuted
+                            : colors.textSecondary,
                       ),
                     ),
                 ],
@@ -2713,12 +2670,12 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                 top: kIsWeb,
                 bottom: false,
                 child: _buildViewerWorkspace(
-                  isDark: isDark,
+                  colors: colors,
                   fileName: fileName,
                   fileSize: fileSize,
                 ),
               )
-            : _buildViewerEmptyState(isDark),
+            : _buildViewerEmptyState(colors),
       ),
     );
   }

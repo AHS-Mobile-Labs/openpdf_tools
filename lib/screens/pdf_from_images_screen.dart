@@ -174,13 +174,12 @@ class _PdfFromImagesScreenState extends State<PdfFromImagesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.appColors;
     final width = MediaQuery.of(context).size.width;
     final isMobile = width < 600;
-    final dividerColor = PremiumColors.divider(isDark);
 
     return Scaffold(
-      backgroundColor: PremiumColors.bg(isDark),
+      backgroundColor: colors.bg,
       appBar: AppBar(
         title: const Text('PDF from Images'),
         actions: [
@@ -195,8 +194,8 @@ class _PdfFromImagesScreenState extends State<PdfFromImagesScreen> {
         child: Container(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
           decoration: BoxDecoration(
-            color: PremiumColors.chrome(isDark),
-            border: Border(top: BorderSide(color: dividerColor)),
+            color: colors.chrome,
+            border: Border(top: BorderSide(color: colors.divider)),
           ),
           child: Center(
             heightFactor: 1,
@@ -209,7 +208,10 @@ class _PdfFromImagesScreenState extends State<PdfFromImagesScreen> {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: _isProcessing ? null : pickImages,
-                      icon: const Icon(Icons.add_photo_alternate_outlined, size: 17),
+                      icon: const Icon(
+                        Icons.add_photo_alternate_outlined,
+                        size: 17,
+                      ),
                       label: Text(
                         _imageBytesList.isEmpty ? 'Select Images' : 'Add More',
                       ),
@@ -223,12 +225,12 @@ class _PdfFromImagesScreenState extends State<PdfFromImagesScreen> {
                           ? null
                           : createPdf,
                       icon: _isProcessing
-                          ? const SizedBox(
+                          ? SizedBox(
                               height: 16,
                               width: 16,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white,
+                                color: colors.onPrimary,
                               ),
                             )
                           : const Icon(Icons.picture_as_pdf_rounded, size: 17),
@@ -263,12 +265,12 @@ class _PdfFromImagesScreenState extends State<PdfFromImagesScreen> {
                         vertical: 40,
                       ),
                       decoration: BoxDecoration(
-                        color: PremiumColors.surface(isDark),
+                        color: colors.surface,
                         borderRadius: BorderRadius.circular(
                           PremiumSpacing.radiusLg,
                         ),
-                        border: Border.all(color: dividerColor),
-                        boxShadow: PremiumShadows.subtleCard(isDark),
+                        border: Border.all(color: colors.divider),
+                        boxShadow: PremiumShadows.subtleCard(colors.isDark),
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -277,7 +279,7 @@ class _PdfFromImagesScreenState extends State<PdfFromImagesScreen> {
                             width: 48,
                             height: 48,
                             decoration: BoxDecoration(
-                              color: PremiumColors.surfaceSecondary(isDark),
+                              color: colors.surfaceSecondary,
                               borderRadius: BorderRadius.circular(
                                 PremiumSpacing.radiusMd,
                               ),
@@ -285,14 +287,14 @@ class _PdfFromImagesScreenState extends State<PdfFromImagesScreen> {
                             child: Icon(
                               Icons.photo_library_outlined,
                               size: 24,
-                              color: PremiumColors.textSecondary(isDark),
+                              color: colors.textSecondary,
                             ),
                           ),
                           const SizedBox(height: 14),
                           Text(
                             'No images selected',
                             style: PremiumTypography.headlineSmall.copyWith(
-                              color: PremiumColors.textPrimary(isDark),
+                              color: colors.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -300,7 +302,7 @@ class _PdfFromImagesScreenState extends State<PdfFromImagesScreen> {
                             'Pick photos or scans and drag to arrange page order',
                             textAlign: TextAlign.center,
                             style: PremiumTypography.bodySmall.copyWith(
-                              color: PremiumColors.textSecondary(isDark),
+                              color: colors.textSecondary,
                             ),
                           ),
                           const SizedBox(height: 20),
@@ -336,11 +338,11 @@ class _PdfFromImagesScreenState extends State<PdfFromImagesScreen> {
                         margin: const EdgeInsets.only(bottom: 10),
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: PremiumColors.surface(isDark),
+                          color: colors.surface,
                           borderRadius: BorderRadius.circular(
                             PremiumSpacing.radiusMd,
                           ),
-                          border: Border.all(color: dividerColor),
+                          border: Border.all(color: colors.divider),
                         ),
                         child: Row(
                           children: [
@@ -367,7 +369,7 @@ class _PdfFromImagesScreenState extends State<PdfFromImagesScreen> {
                                     style: TextStyle(
                                       fontSize: 13.5,
                                       fontWeight: FontWeight.w500,
-                                      color: PremiumColors.textPrimary(isDark),
+                                      color: colors.textPrimary,
                                     ),
                                   ),
                                   const SizedBox(height: 2),
@@ -376,7 +378,7 @@ class _PdfFromImagesScreenState extends State<PdfFromImagesScreen> {
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontFeatures: PremiumTypography.tabular,
-                                      color: PremiumColors.textTertiary(isDark),
+                                      color: colors.textTertiary,
                                     ),
                                   ),
                                 ],
@@ -386,7 +388,7 @@ class _PdfFromImagesScreenState extends State<PdfFromImagesScreen> {
                               icon: Icon(
                                 Icons.delete_outline_rounded,
                                 size: 19,
-                                color: PremiumColors.textTertiary(isDark),
+                                color: colors.textTertiary,
                               ),
                               tooltip: 'Remove',
                               onPressed: () {
@@ -405,7 +407,7 @@ class _PdfFromImagesScreenState extends State<PdfFromImagesScreen> {
                                 child: Icon(
                                   Icons.drag_handle_rounded,
                                   size: 20,
-                                  color: PremiumColors.textTertiary(isDark),
+                                  color: colors.textTertiary,
                                 ),
                               ),
                             ),

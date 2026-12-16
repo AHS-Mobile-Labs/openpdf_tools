@@ -253,6 +253,7 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
   }
 
   void _showRepairedFileDialogWeb(Uint8List bytes, String fileName) {
+    final colors = context.appColors;
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -265,7 +266,7 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
             const SizedBox(height: 16),
             Text(
               'File: $fileName',
-              style: const TextStyle(fontSize: 12, color: Colors.grey),
+              style: TextStyle(fontSize: 12, color: colors.textSecondary),
               overflow: TextOverflow.ellipsis,
             ),
           ],
@@ -340,32 +341,44 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
   }
 
   void _showSuccessSnackBar(String message) {
+    final colors = context.appColors;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.check_circle, color: Colors.white),
+            Icon(Icons.check_circle, color: colors.onSuccess),
             const SizedBox(width: 12),
-            Expanded(child: Text(message)),
+            Expanded(
+              child: Text(
+                message,
+                style: TextStyle(color: colors.onSuccess),
+              ),
+            ),
           ],
         ),
-        backgroundColor: Colors.green,
+        backgroundColor: colors.success,
         duration: const Duration(seconds: 3),
       ),
     );
   }
 
   void _showErrorSnackBar(String message) {
+    final colors = context.appColors;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.error, color: Colors.white),
+            Icon(Icons.error, color: colors.onError),
             const SizedBox(width: 12),
-            Expanded(child: Text(message)),
+            Expanded(
+              child: Text(
+                message,
+                style: TextStyle(color: colors.onError),
+              ),
+            ),
           ],
         ),
-        backgroundColor: Colors.red,
+        backgroundColor: colors.error,
         duration: const Duration(seconds: 3),
       ),
     );
@@ -376,6 +389,7 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
     String fileName,
     String displayPath,
   ) {
+    final colors = context.appColors;
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -388,13 +402,13 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
             const SizedBox(height: 16),
             Text(
               'File: $fileName',
-              style: const TextStyle(fontSize: 12, color: Colors.grey),
+              style: TextStyle(fontSize: 12, color: colors.textSecondary),
               overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 8),
             Text(
               'Saved to: $displayPath',
-              style: const TextStyle(fontSize: 10, color: Colors.grey),
+              style: TextStyle(fontSize: 10, color: colors.textTertiary),
               overflow: TextOverflow.ellipsis,
             ),
           ],
@@ -418,6 +432,7 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
   }
 
   void _showRecoveredTextDialog(List<String> texts) {
+    final colors = context.appColors;
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -432,11 +447,12 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(8),
-                  color: Colors.grey.shade100,
+                  color: colors.surfaceSecondary,
+                  border: Border.all(color: colors.divider),
                 ),
                 child: Text(
                   texts[index],
-                  style: const TextStyle(fontSize: 11),
+                  style: TextStyle(fontSize: 11, color: colors.textPrimary),
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -456,17 +472,16 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.appColors;
     final width = MediaQuery.of(context).size.width;
     final isMobile = width < 600;
-    final dividerColor = PremiumColors.divider(isDark);
 
     return Scaffold(
-      backgroundColor: PremiumColors.bg(isDark),
+      backgroundColor: colors.bg,
       appBar: AppBar(title: const Text('Repair PDF')),
       body: SafeArea(
         child: _isProcessing
-            ? _buildProcessingScreen(isDark)
+            ? _buildProcessingScreen(colors)
             : SingleChildScrollView(
                 padding: EdgeInsets.all(isMobile ? 16 : 24),
                 child: Center(
@@ -480,14 +495,14 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
                         Text(
                           'Repair Damaged PDF',
                           style: PremiumTypography.headlineLarge.copyWith(
-                            color: PremiumColors.textPrimary(isDark),
+                            color: colors.textPrimary,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           'Inspect corrupt xref tables, rebuild structure, or extract recoverable text locally.',
                           style: PremiumTypography.bodyMedium.copyWith(
-                            color: PremiumColors.textSecondary(isDark),
+                            color: colors.textSecondary,
                           ),
                         ),
                         const SizedBox(height: 18),
@@ -502,17 +517,16 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
                               vertical: 28,
                             ),
                             decoration: BoxDecoration(
-                              color: PremiumColors.surface(isDark),
+                              color: colors.surface,
                               borderRadius: BorderRadius.circular(
                                 PremiumSpacing.radiusLg,
                               ),
                               border: Border.all(
                                 color: _hasSelectedFile
-                                    ? PremiumColors.semanticSuccess(isDark)
-                                          .withValues(alpha: 0.45)
-                                    : dividerColor,
+                                    ? colors.success.withValues(alpha: 0.45)
+                                    : colors.divider,
                               ),
-                              boxShadow: PremiumShadows.subtleCard(isDark),
+                              boxShadow: PremiumShadows.subtleCard(colors.isDark),
                             ),
                             child: Column(
                               children: [
@@ -520,9 +534,7 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
                                   width: 44,
                                   height: 44,
                                   decoration: BoxDecoration(
-                                    color: PremiumColors.brandRed.withValues(
-                                      alpha: isDark ? 0.18 : 0.10,
-                                    ),
+                                    color: colors.accentSoft,
                                     borderRadius: BorderRadius.circular(
                                       PremiumSpacing.radiusMd,
                                     ),
@@ -532,9 +544,7 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
                                         ? Icons.picture_as_pdf_rounded
                                         : Icons.upload_file_rounded,
                                     size: 22,
-                                    color: isDark
-                                        ? PremiumColors.brandRedDarkMode
-                                        : PremiumColors.brandRed,
+                                    color: colors.accent,
                                   ),
                                 ),
                                 const SizedBox(height: 12),
@@ -544,7 +554,7 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
                                       : (_fileName ?? 'Selected PDF'),
                                   textAlign: TextAlign.center,
                                   style: PremiumTypography.labelLarge.copyWith(
-                                    color: PremiumColors.textPrimary(isDark),
+                                    color: colors.textPrimary,
                                   ),
                                 ),
                                 const SizedBox(height: 4),
@@ -553,7 +563,7 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
                                       ? 'Choose a file to inspect and repair'
                                       : 'Tap to choose a different file',
                                   style: PremiumTypography.bodySmall.copyWith(
-                                    color: PremiumColors.textSecondary(isDark),
+                                    color: colors.textSecondary,
                                   ),
                                 ),
                               ],
@@ -565,12 +575,12 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
                           ElevatedButton.icon(
                             onPressed: _isAnalyzing ? null : _analyzePDF,
                             icon: _isAnalyzing
-                                ? const SizedBox(
+                                ? SizedBox(
                                     width: 16,
                                     height: 16,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
-                                      color: Colors.white,
+                                      color: colors.onPrimary,
                                     ),
                                   )
                                 : const Icon(Icons.search_rounded, size: 17),
@@ -581,7 +591,7 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
                         ],
                         if (_analysisResult != null) ...[
                           const SizedBox(height: 16),
-                          _buildAnalysisCard(isDark, dividerColor),
+                          _buildAnalysisCard(colors),
                         ],
                         if (_hasSelectedFile && _analysisResult != null) ...[
                           const SizedBox(height: 16),
@@ -625,11 +635,11 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
                         Container(
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
-                            color: PremiumColors.surface(isDark),
+                            color: colors.surface,
                             borderRadius: BorderRadius.circular(
                               PremiumSpacing.radiusLg,
                             ),
-                            border: Border.all(color: dividerColor),
+                            border: Border.all(color: colors.divider),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -637,7 +647,7 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
                               Text(
                                 'Repair Steps',
                                 style: PremiumTypography.labelLarge.copyWith(
-                                  color: PremiumColors.textPrimary(isDark),
+                                  color: colors.textPrimary,
                                 ),
                               ),
                               const SizedBox(height: 8),
@@ -647,7 +657,7 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
                                 '3. Repair the PDF or extract recoverable text.',
                                 style: PremiumTypography.bodySmall.copyWith(
                                   height: 1.55,
-                                  color: PremiumColors.textSecondary(isDark),
+                                  color: colors.textSecondary,
                                 ),
                               ),
                             ],
@@ -662,19 +672,17 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
     );
   }
 
-  Widget _buildAnalysisCard(bool isDark, Color dividerColor) {
+  Widget _buildAnalysisCard(AppColorTheme colors) {
     final isCorrupted = _analysisResult!['isCorrupted'] == true;
-    final statusColor = isCorrupted
-        ? PremiumColors.semanticError(isDark)
-        : PremiumColors.semanticSuccess(isDark);
+    final statusColor = isCorrupted ? colors.error : colors.success;
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: PremiumColors.surface(isDark),
+        color: colors.surface,
         borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
         border: Border.all(color: statusColor.withValues(alpha: 0.4)),
-        boxShadow: PremiumShadows.subtleCard(isDark),
+        boxShadow: PremiumShadows.subtleCard(colors.isDark),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -693,7 +701,7 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
                 child: Text(
                   _analysisResult!['message'] ?? '',
                   style: PremiumTypography.labelLarge.copyWith(
-                    color: PremiumColors.textPrimary(isDark),
+                    color: colors.textPrimary,
                   ),
                 ),
               ),
@@ -701,22 +709,22 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
           ),
           if (_integrityReport != null) ...[
             const SizedBox(height: 12),
-            Divider(height: 1, color: dividerColor),
+            Divider(height: 1, color: colors.divider),
             const SizedBox(height: 12),
             _buildDetailRow(
               'File Size',
               '${(_integrityReport!.fileSize / 1024).toStringAsFixed(2)} KB',
-              isDark,
+              colors,
             ),
             _buildDetailRow(
               'Issues Found',
               _integrityReport!.detectedProblems.toString(),
-              isDark,
+              colors,
             ),
             _buildDetailRow(
               'Severity',
               _integrityReport!.severity,
-              isDark,
+              colors,
             ),
           ],
           if (_analysisResult!['issues']?.isNotEmpty ?? false) ...[
@@ -724,7 +732,7 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
             Text(
               'Detected Issues',
               style: PremiumTypography.labelMedium.copyWith(
-                color: PremiumColors.textPrimary(isDark),
+                color: colors.textPrimary,
               ),
             ),
             const SizedBox(height: 6),
@@ -737,14 +745,14 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
                         Text(
                           '\u2022 ',
                           style: TextStyle(
-                            color: PremiumColors.textSecondary(isDark),
+                            color: colors.textSecondary,
                           ),
                         ),
                         Expanded(
                           child: Text(
                             issue,
                             style: PremiumTypography.bodySmall.copyWith(
-                              color: PremiumColors.textSecondary(isDark),
+                              color: colors.textSecondary,
                             ),
                           ),
                         ),
@@ -759,7 +767,7 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
     );
   }
 
-  Widget _buildDetailRow(String label, String value, bool isDark) {
+  Widget _buildDetailRow(String label, String value, AppColorTheme colors) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Row(
@@ -768,7 +776,7 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
           Text(
             label,
             style: PremiumTypography.bodySmall.copyWith(
-              color: PremiumColors.textSecondary(isDark),
+              color: colors.textSecondary,
             ),
           ),
           Text(
@@ -777,7 +785,7 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
               fontSize: 12.5,
               fontWeight: FontWeight.w500,
               fontFeatures: PremiumTypography.tabular,
-              color: PremiumColors.textPrimary(isDark),
+              color: colors.textPrimary,
             ),
           ),
         ],
@@ -785,14 +793,14 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
     );
   }
 
-  Widget _buildProcessingScreen(bool isDark) {
+  Widget _buildProcessingScreen(AppColorTheme colors) {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const CircularProgressIndicator(
+          CircularProgressIndicator(
             strokeWidth: 3,
-            color: PremiumColors.brandRed,
+            color: colors.primary,
           ),
           const SizedBox(height: 20),
           Text(
@@ -800,14 +808,14 @@ class _RepairPdfScreenState extends State<RepairPdfScreen> {
                 ? _processingStatus
                 : 'Processing PDF...',
             style: PremiumTypography.headlineSmall.copyWith(
-              color: PremiumColors.textPrimary(isDark),
+              color: colors.textPrimary,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             'This may take a moment',
             style: PremiumTypography.bodySmall.copyWith(
-              color: PremiumColors.textSecondary(isDark),
+              color: colors.textSecondary,
             ),
           ),
         ],

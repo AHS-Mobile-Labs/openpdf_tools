@@ -113,14 +113,14 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.appColors;
     final width = MediaQuery.of(context).size.width;
     final isMobile = width < 600;
     final horizontalPad = isMobile ? 16.0 : (width < 1024 ? 24.0 : 32.0);
     final bottomExtra = isMobile ? 84.0 : 28.0;
 
     return Scaffold(
-      backgroundColor: PremiumColors.bg(isDark),
+      backgroundColor: colors.bg,
       body: SafeArea(
         bottom: false,
         child: Align(
@@ -141,7 +141,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildHeader(isDark, isMobile),
+                    _buildHeader(colors, isMobile),
                     const SizedBox(height: 20),
                     HeroDropZone(
                       onFileSelected: _handlePickPdf,
@@ -149,12 +149,12 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
                     ),
                     if (isMobile) ...[
                       const SizedBox(height: 16),
-                      _buildMobileDownloadsRow(isDark),
+                      _buildMobileDownloadsRow(colors),
                     ],
                     const SizedBox(height: 28),
-                    _buildSpotlightSection(isDark, width),
+                    _buildSpotlightSection(colors, width),
                     const SizedBox(height: 28),
-                    _buildCategorizedToolsSection(isDark, width),
+                    _buildCategorizedToolsSection(colors, width),
                     if (!kIsWeb) ...[
                       const SizedBox(height: 28),
                       RecentFilesSection(
@@ -168,9 +168,9 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
                       ),
                     ],
                     const SizedBox(height: 24),
-                    _buildSecurityNote(isDark),
+                    _buildSecurityNote(colors),
                     const SizedBox(height: 24),
-                    _buildFooter(isDark),
+                    _buildFooter(colors),
                   ],
                 ),
               ),
@@ -181,14 +181,12 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
     );
   }
 
-  Widget _buildHeader(bool isDark, bool isMobile) {
-    final dividerColor = PremiumColors.divider(isDark);
-
+  Widget _buildHeader(AppColorTheme colors, bool isMobile) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         if (isMobile) ...[
-          AppBrandLogo(size: 32, showText: false, isDark: isDark),
+          AppBrandLogo(size: 32, showText: false, isDark: colors.isDark),
           const SizedBox(width: 12),
         ],
         Expanded(
@@ -205,7 +203,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
                       style: (isMobile
                               ? PremiumTypography.displaySmall
                               : PremiumTypography.displayMedium)
-                          .copyWith(color: PremiumColors.textPrimary(isDark)),
+                          .copyWith(color: colors.textPrimary),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -215,11 +213,11 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: PremiumColors.surfaceSecondary(isDark),
+                      color: colors.surfaceSecondary,
                       borderRadius: BorderRadius.circular(
                         PremiumSpacing.radiusXs,
                       ),
-                      border: Border.all(color: dividerColor),
+                      border: Border.all(color: colors.divider),
                     ),
                     child: Text(
                       'v${AppConfig.appVersion}',
@@ -227,7 +225,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
                         fontFeatures: PremiumTypography.tabular,
-                        color: PremiumColors.textSecondary(isDark),
+                        color: colors.textSecondary,
                       ),
                     ),
                   ),
@@ -239,7 +237,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: PremiumTypography.bodyMedium.copyWith(
-                  color: PremiumColors.textSecondary(isDark),
+                  color: colors.textSecondary,
                 ),
               ),
             ],
@@ -249,9 +247,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
     );
   }
 
-  Widget _buildMobileDownloadsRow(bool isDark) {
-    final dividerColor = PremiumColors.divider(isDark);
-
+  Widget _buildMobileDownloadsRow(AppColorTheme colors) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -260,10 +256,10 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            color: PremiumColors.surface(isDark),
+            color: colors.surface,
             borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
-            border: Border.all(color: dividerColor),
-            boxShadow: PremiumShadows.subtleCard(isDark),
+            border: Border.all(color: colors.divider),
+            boxShadow: PremiumShadows.subtleCard(colors.isDark),
           ),
           child: Row(
             children: [
@@ -271,15 +267,13 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(
-                  color: PremiumColors.surfaceSecondary(isDark),
+                  color: colors.surfaceSecondary,
                   borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
                 ),
                 child: Icon(
                   Icons.download_rounded,
                   size: 18,
-                  color: isDark
-                      ? PremiumColors.brandRedDarkMode
-                      : PremiumColors.brandRed,
+                  color: colors.accent,
                 ),
               ),
               const SizedBox(width: 12),
@@ -292,7 +286,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
-                        color: PremiumColors.textPrimary(isDark),
+                        color: colors.textPrimary,
                       ),
                     ),
                     Text(
@@ -301,7 +295,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 12,
-                        color: PremiumColors.textSecondary(isDark),
+                        color: colors.textSecondary,
                       ),
                     ),
                   ],
@@ -310,7 +304,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
               Icon(
                 Icons.chevron_right_rounded,
                 size: 18,
-                color: PremiumColors.textTertiary(isDark),
+                color: colors.textTertiary,
               ),
             ],
           ),
@@ -319,7 +313,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
     );
   }
 
-  Widget _buildSpotlightSection(bool isDark, double width) {
+  Widget _buildSpotlightSection(AppColorTheme colors, double width) {
     final spotlight = ToolItem.spotlightTools;
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
 
@@ -343,7 +337,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: PremiumTypography.headlineMedium.copyWith(
-                  color: PremiumColors.textPrimary(isDark),
+                  color: colors.textPrimary,
                 ),
               ),
             ),
@@ -375,9 +369,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  color: isDark
-                      ? PremiumColors.brandRedDarkMode
-                      : PremiumColors.brandRed,
+                  color: colors.accent,
                 ),
               ),
             ),
@@ -403,7 +395,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
     );
   }
 
-  Widget _buildCategorizedToolsSection(bool isDark, double width) {
+  Widget _buildCategorizedToolsSection(AppColorTheme colors, double width) {
     final categories = [
       ToolCategory.viewAnnotate,
       ToolCategory.combineOrganize,
@@ -417,14 +409,14 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
         Text(
           'All PDF Tools',
           style: PremiumTypography.headlineMedium.copyWith(
-            color: PremiumColors.textPrimary(isDark),
+            color: colors.textPrimary,
           ),
         ),
         const SizedBox(height: 12),
         for (int i = 0; i < categories.length; i++) ...[
           _buildCategoryGroup(
             category: categories[i],
-            isDark: isDark,
+            colors: colors,
             width: width,
           ),
           if (i < categories.length - 1) const SizedBox(height: 16),
@@ -435,21 +427,20 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
 
   Widget _buildCategoryGroup({
     required ToolCategory category,
-    required bool isDark,
+    required AppColorTheme colors,
     required double width,
   }) {
     final tools = ToolItem.allTools
         .where((t) => t.category == category)
         .toList();
-    final dividerColor = PremiumColors.divider(isDark);
     final isWide = width >= 760;
 
     return Container(
       decoration: BoxDecoration(
-        color: PremiumColors.surface(isDark),
+        color: colors.surface,
         borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
-        border: Border.all(color: dividerColor),
-        boxShadow: PremiumShadows.subtleCard(isDark),
+        border: Border.all(color: colors.divider),
+        boxShadow: PremiumShadows.subtleCard(colors.isDark),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -464,7 +455,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: PremiumTypography.headlineSmall.copyWith(
-                      color: PremiumColors.textPrimary(isDark),
+                      color: colors.textPrimary,
                     ),
                   ),
                 ),
@@ -475,13 +466,13 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                     fontFeatures: PremiumTypography.tabular,
-                    color: PremiumColors.textTertiary(isDark),
+                    color: colors.textTertiary,
                   ),
                 ),
               ],
             ),
           ),
-          Divider(height: 1, color: dividerColor),
+          Divider(height: 1, color: colors.divider),
           if (!isWide)
             ListView.separated(
               shrinkWrap: true,
@@ -490,10 +481,10 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
               separatorBuilder: (_, _) => Divider(
                 height: 1,
                 indent: 58,
-                color: dividerColor,
+                color: colors.divider,
               ),
               itemBuilder: (context, index) =>
-                  _buildToolRow(tools[index], isDark),
+                  _buildToolRow(tools[index], colors),
             )
           else
             Padding(
@@ -510,7 +501,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
                         .map(
                           (tool) => SizedBox(
                             width: itemWidth,
-                            child: _buildToolGridTile(tool, isDark),
+                            child: _buildToolGridTile(tool, colors),
                           ),
                         )
                         .toList(),
@@ -523,7 +514,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
     );
   }
 
-  Widget _buildToolRow(ToolItem tool, bool isDark) {
+  Widget _buildToolRow(ToolItem tool, AppColorTheme colors) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -536,13 +527,13 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: PremiumColors.surfaceSecondary(isDark),
+                  color: colors.surfaceSecondary,
                   borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
                 ),
                 child: Icon(
                   tool.icon,
                   size: 17,
-                  color: PremiumColors.textPrimary(isDark),
+                  color: colors.textPrimary,
                 ),
               ),
               const SizedBox(width: 12),
@@ -560,7 +551,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
-                              color: PremiumColors.textPrimary(isDark),
+                              color: colors.textPrimary,
                             ),
                           ),
                         ),
@@ -572,7 +563,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
                               fontSize: 11,
                               fontWeight: FontWeight.w500,
                               fontFeatures: PremiumTypography.tabular,
-                              color: PremiumColors.textTertiary(isDark),
+                              color: colors.textTertiary,
                             ),
                           ),
                         ],
@@ -585,7 +576,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 12,
-                        color: PremiumColors.textSecondary(isDark),
+                        color: colors.textSecondary,
                       ),
                     ),
                   ],
@@ -595,7 +586,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
               Icon(
                 Icons.chevron_right_rounded,
                 size: 18,
-                color: PremiumColors.textTertiary(isDark),
+                color: colors.textTertiary,
               ),
             ],
           ),
@@ -604,8 +595,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
     );
   }
 
-  Widget _buildToolGridTile(ToolItem tool, bool isDark) {
-    final dividerColor = PremiumColors.divider(isDark);
+  Widget _buildToolGridTile(ToolItem tool, AppColorTheme colors) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -614,11 +604,11 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: PremiumColors.surfaceSecondary(isDark).withValues(
-              alpha: isDark ? 0.55 : 0.65,
+            color: colors.surfaceSecondary.withValues(
+              alpha: colors.isDark ? 0.55 : 0.65,
             ),
             borderRadius: BorderRadius.circular(PremiumSpacing.radiusMd),
-            border: Border.all(color: dividerColor),
+            border: Border.all(color: colors.divider),
           ),
           child: Row(
             children: [
@@ -626,14 +616,14 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(
-                  color: PremiumColors.surface(isDark),
+                  color: colors.surface,
                   borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
-                  border: Border.all(color: dividerColor),
+                  border: Border.all(color: colors.divider),
                 ),
                 child: Icon(
                   tool.icon,
                   size: 17,
-                  color: PremiumColors.textPrimary(isDark),
+                  color: colors.textPrimary,
                 ),
               ),
               const SizedBox(width: 12),
@@ -652,7 +642,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
                             style: TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w500,
-                              color: PremiumColors.textPrimary(isDark),
+                              color: colors.textPrimary,
                             ),
                           ),
                         ),
@@ -663,7 +653,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
                             style: TextStyle(
                               fontSize: 10.5,
                               fontFeatures: PremiumTypography.tabular,
-                              color: PremiumColors.textTertiary(isDark),
+                              color: colors.textTertiary,
                             ),
                           ),
                         ],
@@ -676,7 +666,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 12,
-                        color: PremiumColors.textSecondary(isDark),
+                        color: colors.textSecondary,
                       ),
                     ),
                   ],
@@ -686,7 +676,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
               Icon(
                 Icons.chevron_right_rounded,
                 size: 16,
-                color: PremiumColors.textTertiary(isDark),
+                color: colors.textTertiary,
               ),
             ],
           ),
@@ -695,15 +685,14 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
     );
   }
 
-  Widget _buildSecurityNote(bool isDark) {
-    final dividerColor = PremiumColors.divider(isDark);
+  Widget _buildSecurityNote(AppColorTheme colors) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: PremiumColors.surface(isDark),
+        color: colors.surface,
         borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
-        border: Border.all(color: dividerColor),
-        boxShadow: PremiumShadows.subtleCard(isDark),
+        border: Border.all(color: colors.divider),
+        boxShadow: PremiumShadows.subtleCard(colors.isDark),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -712,14 +701,12 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
             width: 34,
             height: 34,
             decoration: BoxDecoration(
-              color: PremiumColors.semanticSuccess(isDark).withValues(
-                alpha: 0.12,
-              ),
+              color: colors.successSoft,
               borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
             ),
             child: Icon(
               Icons.lock_outline_rounded,
-              color: PremiumColors.semanticSuccess(isDark),
+              color: colors.success,
               size: 18,
             ),
           ),
@@ -733,14 +720,14 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: PremiumColors.textPrimary(isDark),
+                    color: colors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   'All PDF processing runs locally on your device. Documents are never uploaded to external servers.',
                   style: PremiumTypography.bodySmall.copyWith(
-                    color: PremiumColors.textSecondary(isDark),
+                    color: colors.textSecondary,
                   ),
                 ),
               ],
@@ -751,7 +738,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
     );
   }
 
-  Widget _buildFooter(bool isDark) {
+  Widget _buildFooter(AppColorTheme colors) {
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -763,7 +750,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
           style: TextStyle(
             fontSize: 12,
             fontFeatures: PremiumTypography.tabular,
-            color: PremiumColors.textTertiary(isDark),
+            color: colors.textTertiary,
           ),
         ),
         InkWell(
@@ -777,7 +764,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
                 FaIcon(
                   FontAwesomeIcons.github,
                   size: 14,
-                  color: PremiumColors.textSecondary(isDark),
+                  color: colors.textSecondary,
                 ),
                 const SizedBox(width: 6),
                 Text(
@@ -785,7 +772,7 @@ class _DashboardHomeScreenState extends State<DashboardHomeScreen> {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
-                    color: PremiumColors.textSecondary(isDark),
+                    color: colors.textSecondary,
                   ),
                 ),
               ],

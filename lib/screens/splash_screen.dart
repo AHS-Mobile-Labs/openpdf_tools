@@ -7,16 +7,10 @@ class SplashScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = PremiumColors.bg(isDark);
-    final surfaceColor = PremiumColors.surface(isDark);
-    final dividerColor = PremiumColors.divider(isDark);
-    final primaryText = PremiumColors.textPrimary(isDark);
-    final secondaryText = PremiumColors.textSecondary(isDark);
-    final tertiaryText = PremiumColors.textTertiary(isDark);
+    final colors = context.appColors;
 
     return Scaffold(
-      backgroundColor: bgColor,
+      backgroundColor: colors.bg,
       body: SafeArea(
         child: Column(
           children: [
@@ -31,18 +25,18 @@ class SplashScreen extends StatelessWidget {
                       width: 88,
                       height: 88,
                       decoration: BoxDecoration(
-                        color: surfaceColor,
+                        color: colors.surface,
                         borderRadius: BorderRadius.circular(22),
-                        border: Border.all(color: dividerColor, width: 1),
-                        boxShadow: PremiumShadows.subtleCard(isDark),
+                        border: Border.all(color: colors.divider, width: 1),
+                        boxShadow: PremiumShadows.subtleCard(colors.isDark),
                       ),
                       padding: const EdgeInsets.all(14),
                       child: Image.asset(
                         'asset/app_img/OpenPDF Tools.png',
                         fit: BoxFit.contain,
-                        errorBuilder: (context, error, stackTrace) => const Icon(
+                        errorBuilder: (context, error, stackTrace) => Icon(
                           Icons.picture_as_pdf_rounded,
-                          color: PremiumColors.brandRed,
+                          color: colors.primary,
                           size: 40,
                         ),
                       ),
@@ -51,7 +45,7 @@ class SplashScreen extends StatelessWidget {
                     Text(
                       AppConfig.appTitle,
                       style: PremiumTypography.displaySmall.copyWith(
-                        color: primaryText,
+                        color: colors.textPrimary,
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -59,7 +53,7 @@ class SplashScreen extends StatelessWidget {
                     Text(
                       'Offline PDF workspace',
                       style: PremiumTypography.bodyMedium.copyWith(
-                        color: secondaryText,
+                        color: colors.textSecondary,
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -73,7 +67,7 @@ class SplashScreen extends StatelessWidget {
               child: Text(
                 'v${AppConfig.appVersion}  \u00b7  Open Source  \u00b7  AHS Mobile Labs',
                 style: PremiumTypography.labelSmall.copyWith(
-                  color: tertiaryText,
+                  color: colors.textTertiary,
                   fontFeatures: PremiumTypography.tabular,
                 ),
                 textAlign: TextAlign.center,

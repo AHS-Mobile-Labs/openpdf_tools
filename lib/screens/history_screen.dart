@@ -74,13 +74,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.appColors;
     final width = MediaQuery.of(context).size.width;
     final isMobile = width < 600;
-    final dividerColor = PremiumColors.divider(isDark);
 
     return Scaffold(
-      backgroundColor: PremiumColors.bg(isDark),
+      backgroundColor: colors.bg,
       appBar: AppBar(title: const Text('History & Favorites')),
       body: SafeArea(
         bottom: false,
@@ -101,7 +100,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(3),
                     decoration: BoxDecoration(
-                      color: PremiumColors.surfaceSecondary(isDark),
+                      color: colors.surfaceSecondary,
                       borderRadius: BorderRadius.circular(
                         PremiumSpacing.radiusMd,
                       ),
@@ -111,14 +110,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         _buildSegmentTab(
                           label: 'Recent',
                           index: 0,
-                          isDark: isDark,
-                          dividerColor: dividerColor,
+                          colors: colors,
                         ),
                         _buildSegmentTab(
                           label: 'Favorites',
                           index: 1,
-                          isDark: isDark,
-                          dividerColor: dividerColor,
+                          colors: colors,
                         ),
                       ],
                     ),
@@ -126,8 +123,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 ),
                 Expanded(
                   child: _selectedTab == 0
-                      ? _buildHistoryTab(isDark, isMobile, dividerColor)
-                      : _buildFavoritesTab(isDark, isMobile, dividerColor),
+                      ? _buildHistoryTab(colors, isMobile)
+                      : _buildFavoritesTab(colors, isMobile),
                 ),
               ],
             ),
@@ -140,8 +137,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Widget _buildSegmentTab({
     required String label,
     required int index,
-    required bool isDark,
-    required Color dividerColor,
+    required AppColorTheme colors,
   }) {
     final selected = _selectedTab == index;
     return Expanded(
@@ -155,11 +151,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
             curve: PremiumMotion.curve,
             padding: const EdgeInsets.symmetric(vertical: 8),
             decoration: BoxDecoration(
-              color: selected
-                  ? PremiumColors.surface(isDark)
-                  : Colors.transparent,
+              color: selected ? colors.surface : Colors.transparent,
               borderRadius: BorderRadius.circular(PremiumSpacing.radiusSm),
-              border: selected ? Border.all(color: dividerColor) : null,
+              border: selected ? Border.all(color: colors.divider) : null,
             ),
             child: Center(
               child: Text(
@@ -167,9 +161,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  color: selected
-                      ? PremiumColors.textPrimary(isDark)
-                      : PremiumColors.textSecondary(isDark),
+                  color: selected ? colors.textPrimary : colors.textSecondary,
                 ),
               ),
             ),
@@ -179,7 +171,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  Widget _buildHistoryTab(bool isDark, bool isMobile, Color dividerColor) {
+  Widget _buildHistoryTab(AppColorTheme colors, bool isMobile) {
     return FutureBuilder<List<HistoryItem>>(
       future: _historyFuture,
       builder: (context, snapshot) {
@@ -191,7 +183,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             icon: Icons.history_rounded,
             title: 'No recent documents',
             subtitle: 'Files you open will appear here',
-            isDark: isDark,
+            colors: colors,
           );
         }
         final items = snapshot.data!;
@@ -204,10 +196,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ),
           child: Container(
             decoration: BoxDecoration(
-              color: PremiumColors.surface(isDark),
+              color: colors.surface,
               borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
-              border: Border.all(color: dividerColor),
-              boxShadow: PremiumShadows.subtleCard(isDark),
+              border: Border.all(color: colors.divider),
+              boxShadow: PremiumShadows.subtleCard(colors.isDark),
             ),
             clipBehavior: Clip.antiAlias,
             child: ListView.separated(
@@ -215,7 +207,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               physics: const NeverScrollableScrollPhysics(),
               itemCount: items.length,
               separatorBuilder: (_, _) =>
-                  Divider(height: 1, indent: 60, color: dividerColor),
+                  Divider(height: 1, indent: 60, color: colors.divider),
               itemBuilder: (context, index) {
                 final item = items[index];
                 final exists = item.fileExists;
@@ -230,7 +222,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     width: 34,
                     height: 34,
                     decoration: BoxDecoration(
-                      color: PremiumColors.surfaceSecondary(isDark),
+                      color: colors.surfaceSecondary,
                       borderRadius: BorderRadius.circular(
                         PremiumSpacing.radiusSm,
                       ),
@@ -238,11 +230,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     child: Icon(
                       Icons.picture_as_pdf_rounded,
                       size: 18,
-                      color: exists
-                          ? (isDark
-                              ? PremiumColors.brandRedDarkMode
-                              : PremiumColors.brandRed)
-                          : PremiumColors.textTertiary(isDark),
+                      color: exists ? colors.accent : colors.textTertiary,
                     ),
                   ),
                   title: Text(
@@ -252,9 +240,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
-                      color: exists
-                          ? PremiumColors.textPrimary(isDark)
-                          : PremiumColors.textTertiary(isDark),
+                      color: exists ? colors.textPrimary : colors.textTertiary,
                     ),
                   ),
                   subtitle: Text(
@@ -262,9 +248,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     style: TextStyle(
                       fontSize: 12,
                       fontFeatures: PremiumTypography.tabular,
-                      color: exists
-                          ? PremiumColors.textSecondary(isDark)
-                          : PremiumColors.semanticError(isDark),
+                      color: exists ? colors.textSecondary : colors.error,
                     ),
                   ),
                   trailing: Row(
@@ -276,9 +260,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                               ? Icons.star_rounded
                               : Icons.star_outline_rounded,
                           size: 20,
-                          color: isFav
-                              ? PremiumColors.semanticWarning(isDark)
-                              : PremiumColors.textTertiary(isDark),
+                          color: isFav ? colors.warning : colors.textTertiary,
                         ),
                         onPressed: () => _toggleFavorite(item.filePath),
                       ),
@@ -286,7 +268,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         icon: Icon(
                           Icons.close_rounded,
                           size: 18,
-                          color: PremiumColors.textTertiary(isDark),
+                          color: colors.textTertiary,
                         ),
                         onPressed: () => _removeFromHistory(item.filePath),
                       ),
@@ -303,7 +285,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  Widget _buildFavoritesTab(bool isDark, bool isMobile, Color dividerColor) {
+  Widget _buildFavoritesTab(AppColorTheme colors, bool isMobile) {
     return FutureBuilder<List<String>>(
       future: FileHistoryService.getFavorites(),
       builder: (context, snapshot) {
@@ -316,7 +298,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             icon: Icons.star_outline_rounded,
             title: 'No favorites yet',
             subtitle: 'Star a recent PDF to pin it here',
-            isDark: isDark,
+            colors: colors,
           );
         }
         return SingleChildScrollView(
@@ -328,10 +310,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ),
           child: Container(
             decoration: BoxDecoration(
-              color: PremiumColors.surface(isDark),
+              color: colors.surface,
               borderRadius: BorderRadius.circular(PremiumSpacing.radiusLg),
-              border: Border.all(color: dividerColor),
-              boxShadow: PremiumShadows.subtleCard(isDark),
+              border: Border.all(color: colors.divider),
+              boxShadow: PremiumShadows.subtleCard(colors.isDark),
             ),
             clipBehavior: Clip.antiAlias,
             child: ListView.separated(
@@ -339,7 +321,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               physics: const NeverScrollableScrollPhysics(),
               itemCount: favorites.length,
               separatorBuilder: (_, _) =>
-                  Divider(height: 1, indent: 60, color: dividerColor),
+                  Divider(height: 1, indent: 60, color: colors.divider),
               itemBuilder: (context, index) {
                 final filePath = favorites[index];
                 final exists = kIsWeb ? false : File(filePath).existsSync();
@@ -353,7 +335,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     width: 34,
                     height: 34,
                     decoration: BoxDecoration(
-                      color: PremiumColors.surfaceSecondary(isDark),
+                      color: colors.surfaceSecondary,
                       borderRadius: BorderRadius.circular(
                         PremiumSpacing.radiusSm,
                       ),
@@ -361,11 +343,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     child: Icon(
                       Icons.picture_as_pdf_rounded,
                       size: 18,
-                      color: exists
-                          ? (isDark
-                              ? PremiumColors.brandRedDarkMode
-                              : PremiumColors.brandRed)
-                          : PremiumColors.textTertiary(isDark),
+                      color: exists ? colors.accent : colors.textTertiary,
                     ),
                   ),
                   title: Text(
@@ -375,23 +353,21 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
-                      color: PremiumColors.textPrimary(isDark),
+                      color: colors.textPrimary,
                     ),
                   ),
                   subtitle: Text(
                     exists ? 'Available' : 'File not found',
                     style: TextStyle(
                       fontSize: 12,
-                      color: exists
-                          ? PremiumColors.textSecondary(isDark)
-                          : PremiumColors.semanticError(isDark),
+                      color: exists ? colors.textSecondary : colors.error,
                     ),
                   ),
                   trailing: IconButton(
                     icon: Icon(
                       Icons.star_rounded,
                       size: 20,
-                      color: PremiumColors.semanticWarning(isDark),
+                      color: colors.warning,
                     ),
                     onPressed: () => _toggleFavorite(filePath),
                   ),
@@ -410,7 +386,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     required IconData icon,
     required String title,
     required String subtitle,
-    required bool isDark,
+    required AppColorTheme colors,
   }) {
     return Center(
       child: Padding(
@@ -418,19 +394,19 @@ class _HistoryScreenState extends State<HistoryScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 42, color: PremiumColors.textTertiary(isDark)),
+            Icon(icon, size: 42, color: colors.textTertiary),
             const SizedBox(height: 12),
             Text(
               title,
               style: PremiumTypography.headlineSmall.copyWith(
-                color: PremiumColors.textPrimary(isDark),
+                color: colors.textPrimary,
               ),
             ),
             const SizedBox(height: 4),
             Text(
               subtitle,
               style: PremiumTypography.bodySmall.copyWith(
-                color: PremiumColors.textSecondary(isDark),
+                color: colors.textSecondary,
               ),
             ),
           ],
